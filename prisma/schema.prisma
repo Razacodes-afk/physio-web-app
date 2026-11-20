@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  username          String    @unique
+  passwordHash      String
+  failedLoginAttempts Int     @default(0)
+  lockedUntil       DateTime?
+  createdAt         DateTime  @default(now())
+}
+
+model Settings {
+  id              Int      @id @default(1)
+  businessName    String
+  doctorName      String
+  qualifications  String?
+  logoPath        String?
+  phone           String?
+  whatsapp        String?
+  email           String?
+  address         String?
+  website         String?
+  socialLinks     String? // JSON string: {facebook, instagram, ...}
+  sessionPrice    Int      @default(0)
+  currency        String   @default("PKR")
+  printTagline    String?
+  printFooterText String?
+  showQrOnPrint   Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+}
+
+model Patient {
+  id             String    @id @default(cuid())
+  code           String    @unique // PT-0001
+  fullName       String
+  gender         String?
+  dateOfBirth    DateTime?
+  age            Int?
+  phone          String?
+  address        String?
+  occupation     String?
+  medicalHistory String?
+  notes          String?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  sessions       Session[]
+  @@index([fullName])
+  @@index([phone])
+}
+
+model Session {
+  id             String           @id @default(cuid())
+  patientId      String
+  patient        Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  sessionNo      Int
+  date           DateTime         @default(now())
+  chiefComplaint String?
+  painScore      Int? // 0-10
+  assessment     String?
+  diagnosis      String?
+  treatmentGiven String?
+  prescription   String?
+  adviceLine     String? // short advice strip for print (<=140 chars)
+  nextVisitDate  DateTime?
+  fee            Int              // copied from Settings at creation
+  isPaid         Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  postures       SessionPosture[]
+  @@unique([patientId, sessionNo])
+}
+
+model Posture {
+  id              String           @id @default(cuid())
+  title           String
+  category        String
+  imagePath       String
+  description     String?
+  steps           String // one step per line
+  defaultReps     Int?
+  defaultSets     Int?
+  defaultHoldSecs Int?
+  precautions     String?
+  shortInstruction String? // max 70 chars, used on print card
+  shortInstructionUr String? // Urdu / Roman Urdu short line for print
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  sessions        SessionPosture[]
+}
+
+model SessionPosture {
+  id         String  @id @default(cuid())
+  sessionId  String
+  session    Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  postureId  String
+  posture    Posture @relation(fields: [postureId], references: [id])
+  reps       Int?
+  repsUnit   String? // e.g. "reps", "steps", "m" — unit shown on the print card
+  sets       Int?
+  holdSecs   Int?
+  timesPerDay Int?   // e.g. 2 for "2x a day" — used on the print card
+  frequency  String? // e.g. "2 times daily"
+  note       String?
+  // Snapshots freeze the print-relevant fields at save time (FR-S7/FR-PR9):
+  // editing or deleting a posture later must not change a past print sheet.
+  titleSnap            String?
+  shortInstructionSnap String?
+  imagePathSnap        String?
+  sortOrder  Int     @default(0)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  entity    String // Patient | Session | Posture | Settings
+  entityId  String
+  action    String // CREATE | UPDATE | DELETE
+  changes   String? // JSON diff
+  createdAt DateTime @default(now())
+}

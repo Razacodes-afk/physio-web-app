@@ -2,8 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // M2: route protection lives in src/proxy.ts (Next.js 16 Proxy replaces middleware).
+  // Cache Components disabled so auth/session reads stay fully dynamic per request.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -12,6 +13,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  experimental: {
+  serverActions: { bodySizeLimit: "12mb" },
+},
+async rewrites() {
+  return [{ source: "/uploads/:path*", destination: "/api/uploads/:path*" }];
+},
 };
 
 export default nextConfig;
