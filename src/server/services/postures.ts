@@ -23,6 +23,7 @@ export async function createPosture(
       defaultHoldSecs: parsed.defaultHoldSecs ?? null,
       precautions: parsed.precautions || null,
       shortInstruction: parsed.shortInstruction || null,
+      shortInstructionUr: parsed.shortInstructionUr || null,
     },
   });
   await audit("Posture", posture.id, "CREATE", { title: posture.title });
@@ -58,9 +59,10 @@ export async function updatePosture(
       defaultHoldSecs: parsed.defaultHoldSecs ?? null,
       precautions: parsed.precautions || null,
       shortInstruction: parsed.shortInstruction || null,
+      shortInstructionUr: parsed.shortInstructionUr || null,
     },
   });
-  await audit("Posture", id, "UPDATE", diffRecords(prev , next));
+  await audit("Posture", id, "UPDATE", diffRecords(prev, next));
   return next;
 }
 
@@ -81,7 +83,7 @@ export async function listPostures(opts: {
           ]
         : undefined,
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
   });
 }
 

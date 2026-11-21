@@ -11,8 +11,12 @@ const LABELS: Record<string, string> = {
   "/settings": "settings",
 };
 
-/** One level up: /patients/abc/edit -> /patients/abc -> /patients -> /dashboard */
+/**
+ * One level up: /patients/abc/edit -> /patients/abc -> /patients -> /dashboard.
+ * Add a rule here for any route whose parent is not a real page.
+ */
 function parentOf(pathname: string): string {
+  if (/^\/postures\/[^/]+\/edit$/.test(pathname)) return "/postures";
   const parts = pathname.split("/").filter(Boolean);
   parts.pop();
   return parts.length ? `/${parts.join("/")}` : "/dashboard";

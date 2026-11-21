@@ -22,10 +22,16 @@ function extractFields(formData: FormData): Record<string, unknown> {
   return raw;
 }
 
+/** An unchosen file input arrives as an empty File: treat that as "no image". */
+function extractImage(formData: FormData): File | null {
+  const f = formData.get("image");
+  return f instanceof File && f.size > 0 ? f : null;
+}
+
 export async function addPosture(
   formData: FormData,
 ): Promise<ActionResult<unknown>> {
-  const image = formData.get("image") instanceof File ? (formData.get("image") as File) : null;
+  const image = extractImage(formData);
   const parsed = postureSchema.safeParse(extractFields(formData));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid posture data");
   try {
@@ -41,13 +47,13 @@ export async function editPosture(
   id: string,
   formData: FormData,
 ): Promise<ActionResult<unknown>> {
-  const image = formData.get("image") instanceof File ? (formData.get("image") as File) : null;
+  const image = extractImage(formData);
   const parsed = postureSchema.safeParse(extractFields(formData));
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Invalid posture data");
   try {
-    const posture = await updatePosture(id, parsed.data, image && image.size > 0 ? image : null);
+    const posture = await updatePosture(id, parsed.data, image);
     revalidatePath("/postures");
-    revalidatePath(`/postures/${id}`);
+    revalidatePath(`/postures/${id}/edit`);
     return ok(posture);
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Could not update posture");
