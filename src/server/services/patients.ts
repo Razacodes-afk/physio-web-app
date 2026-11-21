@@ -43,10 +43,12 @@ export async function listPatients(opts: {
   page?: number;
   pageSize?: number;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 } = {}) {
-  const { q = "", page = 1, pageSize = 20, includeDeleted = false } = opts;
+  const { q = "", page = 1, pageSize = 20, includeDeleted = false, deletedOnly = false } = opts;
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const where = {
-    deletedAt: includeDeleted ? undefined : null,
+    deletedAt: deletedOnly ? { gte: cutoff } : includeDeleted ? undefined : null,
     OR: q
       ? [
           { fullName: { contains: q } },
@@ -58,7 +60,7 @@ export async function listPatients(opts: {
   const [rows, total] = await Promise.all([
     db.patient.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: deletedOnly ? { deletedAt: "desc" as const } : { createdAt: "desc" as const },
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
@@ -113,7 +115,7 @@ export async function updatePatient(id: string, input: PatientInput) {
       notes: parsed.notes || null,
     },
   });
-  await audit("Patient", id, "UPDATE", diffRecords(prev , next));
+  await audit("Patient", id, "UPDATE", diffRecords(prev, next));
   return next;
 }
 
@@ -132,11 +134,15 @@ export async function restorePatient(id: string) {
   await audit("Patient", id, "UPDATE", { restored: true });
 }
 
-/** Purge patients soft-deleted more than 30 days ago. */
+/**
+ * Purge patients soft-deleted more than 30 days ago.
+ * Only patients with NO sessions are purged: sessions are medical records
+ * that must be kept (NFR-L1), and the database blocks deleting them anyway.
+ */
 export async function purgeOldDeletedPatients() {
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const stale = await db.patient.findMany({
-    where: { deletedAt: { lt: cutoff } },
+    where: { deletedAt: { lt: cutoff }, sessions: { none: {} } },
     select: { id: true, code: true },
   });
   for (const p of stale) {

@@ -8,6 +8,7 @@ import {
   getPatient,
   updatePatient,
   softDeletePatient,
+  purgeOldDeletedPatients,
   restorePatient as restorePatientService,
 } from "@/server/services/patients";
 import { fail, ok, type ActionResult } from "./types";
@@ -67,10 +68,15 @@ export async function getPatients(opts: {
   page?: number;
   pageSize?: number;
   includeDeleted?: boolean;
+  deletedOnly?: boolean;
 }) {
   return listPatients(opts);
 }
 
 export async function getPatientById(id: string) {
   return getPatient(id);
+}
+
+export async function purgeDeletedPatients() {
+  return purgeOldDeletedPatients();
 }

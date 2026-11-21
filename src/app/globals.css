@@ -180,3 +180,26 @@
     display: none !important;
   }
 }
+/* ---- App shell colors: change these to restyle the sidebar and page ---- */
+:root {
+  --sb-bg: #303d69;          /* sidebar blue */
+  --sb-fg: #ffffff;          /* sidebar text */
+  --sb-active-bg: #ffffff;   /* selected menu pill */
+  --sb-active-fg: #1e40af;   /* text on the selected pill */
+  --sb-logo-bg: #ffffff;     /* plate behind the logo */
+  --page-bg: #ededed;        /* soft background behind the cards */
+}
+
+.dark {
+  --sb-bg: #303d69;
+  --sb-active-fg: #3b4a7a;
+  --page-bg: #0b1220;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sb-bg: #172554;
+    --sb-active-fg: #172554;
+    --page-bg: #0b1220;
+  }
+}

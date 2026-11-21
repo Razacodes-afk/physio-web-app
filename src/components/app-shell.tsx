@@ -1,5 +1,5 @@
 "use client";
-
+import { GlobalBackButton } from "@/components/global-back-button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -29,36 +29,55 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
+/** Logo on a white plate. Falls back to the business name when no logo is uploaded. */
+/** Logo plate. Falls back to the business name when no logo is uploaded. */
 function Brand({
   businessName,
   logoPath,
+  className,
 }: {
   businessName: string;
   logoPath: string | null;
+  className?: string;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div
+      className={cn(
+        "flex items-center justify-center overflow-hidden rounded-xl bg-[var(--sb-logo-bg)] shadow-sm",
+        className,
+      )}
+    >
       {logoPath ? (
         // eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo
         <img
           src={logoPath}
-          alt=""
-          className="h-9 w-9 shrink-0 rounded-md border border-sidebar-border object-cover"
+          alt={businessName}
+          className="h-auto w-full object-cover"
         />
       ) : (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
-          {businessName.slice(0, 1).toUpperCase()}
-        </div>
+        <span className="truncate px-2 py-4 text-center text-sm font-semibold text-[var(--sb-bg)]">
+          {businessName}
+        </span>
       )}
-      <span className="truncate text-sm font-semibold">{businessName}</span>
     </div>
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({
+  onNavigate,
+  horizontal = false,
+}: {
+  onNavigate?: () => void;
+  horizontal?: boolean;
+}) {
   const pathname = usePathname();
   return (
-    <nav className="flex flex-col gap-1">
+    <nav
+      className={cn(
+        "flex gap-1",
+        horizontal ? "flex-row overflow-x-auto" : "flex-col",
+      )}
+    >
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -68,10 +87,11 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+              horizontal && "shrink-0",
               active
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                ? "bg-[var(--sb-active-bg)] text-[var(--sb-active-fg)] shadow-sm"
+                : "text-[var(--sb-fg)]/80 hover:bg-white/10 hover:text-[var(--sb-fg)]",
             )}
           >
             <Icon className="h-4 w-4" />
@@ -88,7 +108,7 @@ function LogoutButton() {
     <Button
       variant="ghost"
       size="sm"
-      className="justify-start gap-2 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      className="justify-start gap-2 text-[var(--sb-fg)]/80 hover:bg-white/10 hover:text-[var(--sb-fg)]"
       onClick={() => void signOut({ callbackUrl: "/login" })}
     >
       <LogOut className="h-4 w-4" />
@@ -104,48 +124,60 @@ export function AppShell({
   children,
 }: AppShellProps) {
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-screen">
       <IdleTimer />
 
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar-background p-4 text-sidebar-foreground md:flex">
-        <Brand businessName={businessName} logoPath={logoPath} />
-        <div className="mt-6 flex-1">
+      {/* Desktop sidebar: fixed to the screen height, so the footer never moves */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col self-start bg-[var(--sb-bg)] p-4 text-[var(--sb-fg)] md:flex">
+        <Brand
+          businessName={businessName}
+          logoPath={logoPath}
+          className="w-full shrink-0"
+        />
+        <div className="mt-6 min-h-0 flex-1 overflow-y-auto">
           <NavLinks />
         </div>
-        <div className="mt-4 flex flex-col gap-1 border-t border-sidebar-border pt-4">
-          <div className="truncate px-3 text-xs text-muted-foreground">
+        <div className="mt-4 flex shrink-0 flex-col gap-1 border-t border-white/15 pt-4">
+          <div className="truncate px-3 text-xs text-[var(--sb-fg)]/70">
             Signed in as {username}
           </div>
           <div className="flex items-center justify-between">
             <LogoutButton />
-            <ThemeToggle />
+            <ThemeToggle className="text-[var(--sb-fg)] hover:bg-white/10" />
           </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile header */}
-        <header className="flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-3 md:hidden">
-          <Brand businessName={businessName} logoPath={logoPath} />
+        <header className="flex items-center justify-between gap-2 bg-[var(--sb-bg)] px-4 py-3 text-[var(--sb-fg)] md:hidden">
+          <Brand
+            businessName={businessName}
+            logoPath={logoPath}
+            className="h-12 w-40"
+          />
           <div className="flex items-center gap-1">
-            <ThemeToggle />
+            <ThemeToggle className="text-[var(--sb-fg)] hover:bg-white/10" />
             <Button
               variant="ghost"
               size="icon"
               aria-label="Log out"
+              className="text-[var(--sb-fg)] hover:bg-white/10 hover:text-[var(--sb-fg)]"
               onClick={() => void signOut({ callbackUrl: "/login" })}
             >
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </header>
-        <div className="border-b border-border bg-card px-4 py-2 md:hidden">
-          <NavLinks />
+        <div className="border-t border-white/15 bg-[var(--sb-bg)] px-4 pb-3 md:hidden">
+          <NavLinks horizontal />
         </div>
 
-        <main className="flex-1 bg-background p-4 md:p-8">
-          <div className="mx-auto w-full max-w-5xl">{children}</div>
+        <main className="flex-1 bg-[var(--page-bg)] p-4 md:p-8">
+          <div className="mx-auto w-full max-w-5xl">
+  <GlobalBackButton />
+  {children}
+</div>
         </main>
       </div>
     </div>

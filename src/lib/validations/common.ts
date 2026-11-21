@@ -16,17 +16,20 @@ export function emptyable<T extends z.ZodTypeAny>(schema: T) {
     .transform((v) => (v === "" || v === null ? undefined : v));
 }
 
-/** Accepts an ISO/date string, "" or null; outputs a Date | undefined. */
+/** Accepts an ISO/date string, a Date, "" or null; outputs a Date | undefined. */
 export const dateOrUndefined = z
   .union([
     z.null(),
     z.literal(""),
+    z.date(),
     z
       .string()
       .refine((s) => !isNaN(new Date(s).getTime()), { message: "Invalid date" }),
   ])
   .optional()
-  .transform((v) => (v === "" || v == null ? undefined : new Date(v)));
-
+  .transform((v) => {
+    if (v === "" || v == null) return undefined;
+    return v instanceof Date ? v : new Date(v);
+  });
 /** Accepts a string, "" or null; outputs a string | undefined. */
 export const stringOrUndefined = emptyable(z.string().trim());

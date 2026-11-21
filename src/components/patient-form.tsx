@@ -114,7 +114,8 @@ export function PatientForm({ patient }: { patient?: PatientFormPatient }) {
         setError(res.error);
         return;
       }
-      router.push("/patients");
+      const saved = res.data as { id: string };
+      router.push(`/patients/${saved.id}`);
       router.refresh();
     } catch {
       setPending(false);
