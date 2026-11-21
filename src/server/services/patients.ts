@@ -16,9 +16,9 @@ async function nextPatientCode(findMany: typeof db.patient.findMany) {
 
 export async function createPatient(input: PatientInput) {
   const parsed = patientSchema.parse(input);
-  return db.$transaction(async (tx) => {
+  const patient = await db.$transaction(async (tx) => {
     const code = await nextPatientCode(tx.patient.findMany);
-    const patient = await tx.patient.create({
+    const created = await tx.patient.create({
       data: {
         code,
         fullName: parsed.fullName,
@@ -32,9 +32,10 @@ export async function createPatient(input: PatientInput) {
         notes: parsed.notes || null,
       },
     });
-    await audit("Patient", patient.id, "CREATE", { code, fullName: patient.fullName });
-    return patient;
+    return created;
   });
+  await audit("Patient", patient.id, "CREATE", { code: patient.code, fullName: patient.fullName });
+  return patient;
 }
 
 export async function listPatients(opts: {

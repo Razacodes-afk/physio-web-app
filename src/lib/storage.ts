@@ -25,11 +25,6 @@ async function ensureDir(dir: string): Promise<void> {
   await mkdir(dir, { recursive: true });
 }
 
-async function fileSize(p: string): Promise<number> {
-  const s = await stat(p);
-  return s.size;
-}
-
 /** Convert an uploaded image to WebP, capped at MAX_OUTPUT_BYTES. */
 async function toWebP(buffer: Buffer): Promise<Buffer> {
   let quality = 82;

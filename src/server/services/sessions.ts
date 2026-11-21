@@ -58,9 +58,9 @@ async function toPostureRows(
  *  the fee is snapshotted from Settings at creation (FR-S4/FR-S5). */
 export async function createSession(input: SessionInput) {
   const parsed = sessionSchema.parse(input);
-  return db.$transaction(async (tx) => {
+  const session = await db.$transaction(async (tx) => {
     const sessionNo = await nextSessionNo(parsed.patientId, tx.session.findMany);
-    const session = await tx.session.create({
+    const created = await tx.session.create({
       data: {
         patientId: parsed.patientId,
         sessionNo,
@@ -81,13 +81,14 @@ export async function createSession(input: SessionInput) {
       },
       include: { postures: { include: { posture: true } } },
     });
-    await audit("Session", session.id, "CREATE", {
-      patientId: session.patientId,
-      sessionNo,
-      fee: session.fee,
-    });
-    return session;
+    return created;
   });
+  await audit("Session", session.id, "CREATE", {
+    patientId: session.patientId,
+    sessionNo: session.sessionNo,
+    fee: session.fee,
+  });
+  return session;
 }
 
 /** Edit a past session (FR-S7); every change is audited. */
@@ -96,8 +97,8 @@ export async function updateSession(id: string, input: SessionInput) {
   const prev = await db.session.findUnique({ where: { id } });
   if (!prev) throw new Error("Session not found");
 
-  return db.$transaction(async (tx) => {
-    const next = await tx.session.update({
+  const next = await db.$transaction(async (tx) => {
+    const updated = await tx.session.update({
       where: { id },
       data: {
         date: new Date(parsed.date),
@@ -120,9 +121,11 @@ export async function updateSession(id: string, input: SessionInput) {
       data: rows.map((r) => ({ ...r, sessionId: id })),
     });
 
-    await audit("Session", id, "UPDATE", diffRecords(prev, next));
-    return next;
+    return updated;
   });
+
+  await audit("Session", id, "UPDATE", diffRecords(prev, next));
+  return next;
 }
 
 export async function getSession(id: string) {

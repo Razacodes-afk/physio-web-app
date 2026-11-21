@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { updateSettingsAction, updateLogo } from "@/server/actions/settings";
 import { changePasswordAction } from "@/server/actions/auth";
 import { Alert } from "@/components/ui/alert";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
+import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 
 export interface SettingsFormProps {
   settings: {
@@ -66,18 +66,6 @@ type Message = { kind: "ok" | "error"; text: string };
 
 const CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED"] as const;
 
-function useAutoDismiss(
-  msg: { kind: "ok" | "error"; text: string } | null,
-  clear: () => void,
-  ms = 5000,
-) {
-  useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(clear, ms);
-    return () => clearTimeout(t);
-  }, [msg, clear, ms]);
-}
-
 export function SettingsForm({ settings }: SettingsFormProps) {
   const [tab, setTab] = useState<"business" | "pricing" | "print" | "account">(
     "business",
@@ -88,7 +76,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     newPassword: "",
     confirmPassword: "",
   });
-  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const logoRef = useRef<HTMLInputElement>(null);
 
@@ -117,7 +104,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
 
   async function onLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
-    setLogoFile(file);
     if (logoPreview) URL.revokeObjectURL(logoPreview);
     setLogoPreview(file ? URL.createObjectURL(file) : null);
     if (!file) return;
@@ -135,7 +121,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
           const logoPath = saved.logoPath;
           setMain((m) => ({ ...m, logoPath }));
           setLogoPreview(null);
-          setLogoFile(null);
           if (logoRef.current) logoRef.current.value = "";
         }
       } else {
