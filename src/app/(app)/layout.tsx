@@ -19,7 +19,7 @@ export default async function AppLayout({
 
   return (
     <AppShell
-      businessName={settings.businessName}
+      businessName={settings.doctorName}
       logoPath={settings.logoPath}
       username={session.user.username ?? session.user.name ?? ""}
     >

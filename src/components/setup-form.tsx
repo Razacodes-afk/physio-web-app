@@ -49,7 +49,7 @@ export function SetupForm() {
     fd.append("username", form.username);
     fd.append("password", form.password);
     fd.append("confirmPassword", form.confirmPassword);
-    fd.append("businessName", form.businessName);
+    fd.append("businessName", form.doctorName);
     fd.append("doctorName", form.doctorName);
     if (logo) fd.append("logo", logo);
 
@@ -116,18 +116,7 @@ export function SetupForm() {
                 }
               />
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="businessName">Business name</Label>
-              <Input
-                id="businessName"
-                name="businessName"
-                required
-                value={form.businessName}
-                onChange={(e) =>
-                  setField("businessName", e.currentTarget.value)
-                }
-              />
-            </div>
+            
             <div className="flex flex-col gap-2">
               <Label htmlFor="doctorName">Doctor name</Label>
               <Input

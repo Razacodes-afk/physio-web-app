@@ -288,19 +288,8 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             <form onSubmit={handleMainSubmit} className="space-y-4">
               {tab === "business" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="businessName">Business name</Label>
-                    <Input
-                      id="businessName"
-                      name="businessName"
-                      required
-                      value={main.businessName}
-                      onChange={(e) =>
-                        setField("businessName", e.currentTarget.value)
-                      }
-                    />
-                  </div>
-                  <div className="flex flex-col gap-2">
+                
+                  <div className="flex flex-col gap-2 md:col-span-2">
                     <Label htmlFor="doctorName">Doctor name</Label>
                     <Input
                       id="doctorName"
@@ -467,17 +456,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               )}
               {tab === "print" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  <div className="flex flex-col gap-2 md:col-span-2">
-                    <Label htmlFor="printTagline">Print tagline</Label>
-                    <Input
-                      id="printTagline"
-                      name="printTagline"
-                      value={main.printTagline}
-                      onChange={(e) =>
-                        setField("printTagline", e.currentTarget.value)
-                      }
-                    />
-                  </div>
+                  
                   <div className="flex flex-col gap-2 md:col-span-2">
                     <Label htmlFor="printFooterText">Print footer text</Label>
                     <Input
