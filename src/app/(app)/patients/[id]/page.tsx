@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -75,7 +76,11 @@ export default async function PatientProfilePage({
           ) : (
             <ul className="space-y-3">
               {patient.sessions.map((s) => (
-                <li key={s.id} className="rounded-md border p-3">
+                <li key={s.id}>
+                  <Link
+                    href={`/patients/${patient.id}/sessions/${s.id}`}
+                    className="block rounded-md border p-3 hover:bg-secondary/60"
+                  >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-medium">
                       Session {s.sessionNo} · {fmtDate(s.date)}
@@ -93,6 +98,7 @@ export default async function PatientProfilePage({
                     {s.chiefComplaint || "No complaint recorded"} · {s.postures.length}{" "}
                     posture{s.postures.length !== 1 ? "s" : ""} · Fee {s.fee}
                   </p>
+                  </Link>
                 </li>
               ))}
             </ul>

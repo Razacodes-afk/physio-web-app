@@ -44,9 +44,9 @@ export function PatientActions({ id, name }: { id: string; name: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <span title="Coming in the next update">
-          <Button disabled>New session</Button>
-        </span>
+        <Link href={`/patients/${id}/sessions/new`}>
+          <Button>New session</Button>
+        </Link>
         <Link href={`/patients/${id}/edit`}>
           <Button variant="outline">Edit</Button>
         </Link>
