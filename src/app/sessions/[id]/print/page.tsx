@@ -8,6 +8,7 @@ import { getSessionPrintData } from "@/server/actions/sessions";
 import { getPostures } from "@/server/actions/postures";
 
 const SEX: Record<string, string> = { male: "M", female: "F", other: "O" };
+const PER_PAGE = 6;
 
 function parseSocial(raw: string | null): string | null {
   if (!raw) return null;
@@ -57,8 +58,9 @@ export default async function PrintPage({
   const byId = new Map(library.map((p) => [p.id, p]));
   const rows = [...session.postures].sort((a, b) => a.sortOrder - b.sortOrder);
   const n = rows.length;
-  const gridRows = Math.max(Math.ceil(n / 2), 4);
-  const compact = n > 8;
+  const pages: (typeof rows)[] = [];
+  for (let i = 0; i < rows.length; i += PER_PAGE) pages.push(rows.slice(i, i + PER_PAGE));
+  if (pages.length === 0) pages.push([]);
 
   const age = patientAge(patient.dateOfBirth, patient.age);
   const sex = patient.gender ? (SEX[patient.gender] ?? "") : "";
@@ -75,7 +77,9 @@ export default async function PrintPage({
       : null,
     settings.address,
     social,
-    "Bring this sheet next visit",
+    /bring this sheet/i.test(settings.printFooterText ?? "")
+      ? null
+      : "Bring this sheet next visit",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -99,148 +103,146 @@ export default async function PrintPage({
         autoPrint={sp.auto === "1"}
       />
 
-      <div className="ps-sheet">
-        <header className="ps-header">
-          <div className="ps-brand">
-            {settings.logoPath && (
+      {pages.map((chunk, pi) => (
+        <div className="ps-sheet" key={pi}>
+          <header className="ps-header">
+            {settings.logoPath ? (
               // eslint-disable-next-line @next/next/no-img-element -- local upload
               <img src={settings.logoPath} alt="" className="ps-logo" />
+            ) : (
+              <span />
             )}
-            <div style={{ minWidth: 0 }}>
-              <div className="ps-clinic">{settings.businessName}</div>
-              {settings.printTagline && <div className="ps-tagline">{settings.printTagline}</div>}
-            </div>
-          </div>
-          <div className="ps-doctor">
-            <div className="ps-doctor-name">{settings.doctorName}</div>
-            {settings.qualifications && (
-              <div className="ps-doctor-quals">{settings.qualifications}</div>
-            )}
-          </div>
-        </header>
-
-        <section className="ps-bar">
-          <div className="ps-badge">
-            <small>SESSION</small>
-            <strong>{session.sessionNo}</strong>
-          </div>
-          <div className="ps-fields">
-            <div className="ps-field">
-              <span>Name</span>
-              <b>{patient.fullName}</b>
-            </div>
-            <div className="ps-field">
-              <span>Age/Sex</span>
-              <b>{ageSex}</b>
-            </div>
-            <div className="ps-field">
-              <span>ID</span>
-              <b>{patient.code}</b>
-            </div>
-            <div className="ps-field">
-              <span>Date</span>
-              <b>{fmtDate(session.date)}</b>
-            </div>
-            <div className="ps-field">
-              <span>Problem</span>
-              <b>{session.chiefComplaint || "—"}</b>
-            </div>
-            <div className="ps-field">
-              <span>Pain</span>
-              <b>{session.painScore != null ? `${session.painScore}/10` : "—"}</b>
-            </div>
-            <div className="ps-field">
-              <span>Fee</span>
-              <b>
-                {settings.currency} {session.fee.toLocaleString("en-US")}
-              </b>
-              {session.isPaid ? (
-                <span className="ps-paid">PAID</span>
-              ) : (
-                <span className="ps-unpaid">UNPAID</span>
+            <div className="ps-doctor">
+              <div className="ps-doctor-name">{settings.doctorName}</div>
+              {settings.qualifications && (
+                <div className="ps-doctor-quals">{settings.qualifications}</div>
               )}
             </div>
-            <div className="ps-field">
-              <span>Next</span>
-              <b>{session.nextVisitDate ? fmtDate(session.nextVisitDate) : "—"}</b>
+          </header>
+
+          <section className="ps-bar">
+            <div className="ps-badge">
+              <small>SESSION</small>
+              <strong>{session.sessionNo}</strong>
             </div>
-          </div>
-        </section>
-
-        {adviceShown && (
-          <div className="ps-advice">
-            <b>ADVICE</b>
-            <span>{adviceShown}</span>
-          </div>
-        )}
-
-        <div className="ps-title">
-          <h2>
-            YOUR HOME EXERCISES <span>({n})</span>
-          </h2>
-          <span className="ps-urdu-title">آپ کی گھریلو ورزشیں</span>
-        </div>
-
-        <div
-          className={`ps-grid${compact ? " ps-compact" : ""}`}
-          style={{ gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))` }}
-        >
-          {rows.map((r, i) => {
-            const lib = byId.get(r.postureId);
-            const title = r.titleSnap ?? lib?.title ?? "Posture";
-            const image = r.imagePathSnap ?? lib?.imagePath ?? "";
-            const instruction = r.shortInstructionSnap ?? lib?.shortInstruction ?? "";
-            const urdu = lib?.shortInstructionUr ?? "";
-            const chips: { big: string; small: string }[] = [];
-            if (r.reps != null) chips.push({ big: String(r.reps), small: r.repsUnit || "times" });
-            if (r.sets != null) chips.push({ big: String(r.sets), small: r.sets === 1 ? "set" : "sets" });
-            if (r.holdSecs) chips.push({ big: `${r.holdSecs}s`, small: "hold" });
-            if (r.timesPerDay) chips.push({ big: `${r.timesPerDay}×`, small: "a day" });
-            return (
-              <div className="ps-card" key={r.id}>
-                <div className="ps-photo">
-                  {image && (
-                    // eslint-disable-next-line @next/next/no-img-element -- local upload
-                    <img src={image} alt="" />
-                  )}
-                </div>
-                <div className="ps-body">
-                  <div className="ps-name">
-                    <span className="ps-num">{i + 1}</span>
-                    <b>{title}</b>
-                  </div>
-                  {chips.length > 0 && (
-                    <div
-                      className="ps-chips"
-                      style={{ gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))` }}
-                    >
-                      {chips.map((c) => (
-                        <div className="ps-chip" key={c.small + c.big}>
-                          <strong>{c.big}</strong>
-                          <small>{c.small}</small>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {instruction && <p className="ps-instr">{instruction}</p>}
-                  {urdu && <p className="ps-instr-ur">{urdu}</p>}
-                  {r.note && <p className="ps-note">{r.note}</p>}
-                </div>
+            <div className="ps-fields">
+              <div className="ps-field">
+                <span>Name</span>
+                <b>{patient.fullName}</b>
               </div>
-            );
-          })}
-        </div>
+              <div className="ps-field">
+                <span>Age/Sex</span>
+                <b>{ageSex}</b>
+              </div>
+              <div className="ps-field">
+                <span>ID</span>
+                <b>{patient.code}</b>
+              </div>
+              <div className="ps-field">
+                <span>Date</span>
+                <b>{fmtDate(session.date)}</b>
+              </div>
+              <div className="ps-field">
+                <span>Problem</span>
+                <b>{session.chiefComplaint || "—"}</b>
+              </div>
+              <div className="ps-field">
+                <span>Pain</span>
+                <b>{session.painScore != null ? `${session.painScore}/10` : "—"}</b>
+              </div>
+              <div className="ps-field ps-fee">
+                <span>Fee</span>
+                <b>
+                  {settings.currency} {session.fee.toLocaleString("en-US")}
+                </b>
+                {session.isPaid ? (
+                  <span className="ps-paid">PAID</span>
+                ) : (
+                  <span className="ps-unpaid">UNPAID</span>
+                )}
+              </div>
+              <div className="ps-field">
+                <span>Next</span>
+                <b>{session.nextVisitDate ? fmtDate(session.nextVisitDate) : "—"}</b>
+              </div>
+            </div>
+          </section>
 
-        <footer className="ps-footer">
-          <div className="ps-footer-text">
-            {settings.printFooterText && (
-              <div className="ps-marketing">{settings.printFooterText}</div>
-            )}
-            <div className="ps-contact">{contact}</div>
+          {pi === 0 && adviceShown && (
+            <div className="ps-advice">
+              <b>ADVICE</b>
+              <span>{adviceShown}</span>
+            </div>
+          )}
+
+          <div className="ps-title">
+            <h2>
+              YOUR HOME EXERCISES <span>({n})</span>
+              {pages.length > 1 && (
+                <span>
+                  {" "}
+                  · page {pi + 1} of {pages.length}
+                </span>
+              )}
+            </h2>
+            <span className="ps-urdu-title">آپ کی گھریلو ورزشیں</span>
           </div>
-          {qrSvg && <div className="ps-qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />}
-        </footer>
-      </div>
+
+          <div className="ps-grid">
+            {chunk.map((r, i) => {
+              const lib = byId.get(r.postureId);
+              const title = r.titleSnap ?? lib?.title ?? "Posture";
+              const image = r.imagePathSnap ?? lib?.imagePath ?? "";
+              const instruction = r.shortInstructionSnap ?? lib?.shortInstruction ?? "";
+              const urdu = lib?.shortInstructionUr ?? "";
+              const chips: { big: string; small: string }[] = [];
+              if (r.reps != null) chips.push({ big: String(r.reps), small: r.repsUnit || "times" });
+              if (r.sets != null)
+                chips.push({ big: String(r.sets), small: r.sets === 1 ? "set" : "sets" });
+              if (r.holdSecs) chips.push({ big: `${r.holdSecs}s`, small: "hold" });
+              if (r.timesPerDay) chips.push({ big: `${r.timesPerDay}×`, small: "a day" });
+              return (
+                <div className="ps-card" key={r.id}>
+                  <div className="ps-photo">
+                    {image && (
+                      // eslint-disable-next-line @next/next/no-img-element -- local upload
+                      <img src={image} alt="" />
+                    )}
+                  </div>
+                  <div className="ps-body">
+                    <div className="ps-name">
+                      <span className="ps-num">{pi * PER_PAGE + i + 1}</span>
+                      <b>{title}</b>
+                    </div>
+                    {chips.length > 0 && (
+                      <div className="ps-chips">
+                        {chips.map((c) => (
+                          <div className="ps-chip" key={c.small + c.big}>
+                            <strong>{c.big}</strong>
+                            <small>{c.small}</small>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {instruction && <p className="ps-instr">{instruction}</p>}
+                    {urdu && <p className="ps-instr-ur">{urdu}</p>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <footer className="ps-footer">
+            <div className="ps-footer-text">
+              {settings.printFooterText && (
+                <div className="ps-marketing">{settings.printFooterText}</div>
+              )}
+              <div className="ps-contact">{contact}</div>
+            </div>
+            {qrSvg && <div className="ps-qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />}
+          </footer>
+        </div>
+      ))}
     </div>
   );
 }

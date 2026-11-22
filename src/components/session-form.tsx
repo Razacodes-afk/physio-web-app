@@ -441,14 +441,6 @@ export function SessionForm({
                       />
                     </div>
                   </div>
-                  <div className="mt-2 flex flex-col gap-1">
-                    <Label className="text-xs">Note for this patient (optional)</Label>
-                    <Input
-                      maxLength={200}
-                      value={r.note}
-                      onChange={(e) => updateRow(i, { note: e.currentTarget.value })}
-                    />
-                  </div>
                 </li>
               ))}
             </ol>
