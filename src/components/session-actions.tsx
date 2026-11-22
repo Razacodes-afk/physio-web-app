@@ -35,9 +35,9 @@ export function SessionActions({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span title="Coming in the next update">
-          <Button disabled>Print sheet</Button>
-        </span>
+        <Link href={`/sessions/${sessionId}/print`}>
+          <Button>Print sheet</Button>
+        </Link>
         <Link href={`/patients/${patientId}/sessions/${sessionId}/edit`}>
           <Button variant="outline">Edit</Button>
         </Link>

@@ -164,8 +164,12 @@ export function SessionForm({
   );
   const atMax = rows.length >= MAX_POSTURES_PER_SESSION;
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    void save(false);
+  }
+
+  async function save(printAfter: boolean) {
     setError(null);
     if (rows.length === 0) {
       setError("Select at least one posture");
@@ -207,7 +211,11 @@ export function SessionForm({
         return;
       }
       const saved = res.data as { id: string };
-      router.push(`/patients/${patient.id}/sessions/${saved.id}`);
+      router.push(
+        printAfter
+          ? `/sessions/${saved.id}/print?auto=1`
+          : `/patients/${patient.id}/sessions/${saved.id}`,
+      );
       router.refresh();
     } catch {
       setPending(false);
@@ -560,9 +568,19 @@ export function SessionForm({
         </CardContent>
       </Card>
 
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : isEdit ? "Save changes" : "Save session"}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : isEdit ? "Save changes" : "Save session"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={() => void save(true)}
+        >
+          Save &amp; Print
+        </Button>
+      </div>
     </form>
   );
 }
