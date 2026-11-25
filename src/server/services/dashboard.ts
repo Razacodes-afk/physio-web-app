@@ -1,140 +1,204 @@
-import { format } from "date-fns";
 import { db } from "@/lib/db";
+import { patientAge } from "@/lib/age";
+import { toDateInputValue } from "@/lib/date-input";
+import { getSettings } from "./settings";
 
-function csvEscape(v: unknown): string {
-  const s = v == null ? "" : String(v);
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
-function toCsv(rows: Record<string, unknown>[], columns: [string, string][]): string {
-  const header = columns.map(([, h]) => csvEscape(h)).join(",");
-  const lines = rows.map((r) =>
-    columns.map(([k]) => csvEscape(r[k])).join(","),
-  );
-  return [header, ...lines].join("\r\n");
-}
-
-export interface DashboardStats {
-  todaySessions: number;
-  totalPatients: number;
-  monthSessions: number;
-  monthIncome: number;
-  unpaidSessions: number;
-}
-
-export async function getDashboardStats(): Promise<DashboardStats> {
+/**
+ * Dashboard numbers (FR-D1).
+ * Day and month windows use the computer's local time. Session dates are
+ * stored as the date the doctor picked, so this is right for a clinic whose
+ * PC clock is in the clinic's own time zone.
+ */
+export async function getDashboardStats() {
   const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const todayEnd = new Date(todayStart);
-  todayEnd.setDate(todayEnd.getDate() + 1);
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const inMonth = { gte: monthStart, lt: monthEnd };
 
-  const [todaySessions, totalPatients, monthSessions, income, unpaid] =
+  const patientSelect = { select: { id: true, code: true, fullName: true } };
+
+  const [totalPatients, monthSessions, monthPaid, unpaid, today, unpaidList] =
     await Promise.all([
-      db.session.count({
-        where: { date: { gte: todayStart, lt: todayEnd } },
-      }),
       db.patient.count({ where: { deletedAt: null } }),
-      db.session.count({
-        where: { date: { gte: monthStart, lt: monthEnd } },
+      db.session.count({ where: { date: inMonth } }),
+      db.session.aggregate({
+        _sum: { fee: true },
+        where: { date: inMonth, isPaid: true },
       }),
       db.session.aggregate({
-        where: { date: { gte: monthStart, lt: monthEnd } },
+        _count: { _all: true },
         _sum: { fee: true },
+        where: { isPaid: false },
       }),
-      db.session.count({ where: { isPaid: false } }),
+      db.session.findMany({
+        where: { date: { gte: dayStart, lt: dayEnd } },
+        orderBy: { sessionNo: "asc" },
+        include: { patient: patientSelect },
+      }),
+      db.session.findMany({
+        where: { isPaid: false },
+        orderBy: { date: "desc" },
+        take: 8,
+        include: { patient: patientSelect },
+      }),
     ]);
 
   return {
-    todaySessions,
     totalPatients,
     monthSessions,
-    monthIncome: income._sum.fee ?? 0,
-    unpaidSessions: unpaid,
+    monthIncome: monthPaid._sum.fee ?? 0,
+    unpaidCount: unpaid._count._all,
+    unpaidAmount: unpaid._sum.fee ?? 0,
+    today,
+    unpaidList,
   };
 }
 
-export async function getTodaySessions() {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return db.session.findMany({
-    where: { date: { gte: start, lt: end } },
-    include: { patient: true },
-    orderBy: { date: "desc" },
-  });
+/* ------------------------------------------------------------------ */
+/* CSV export (FR-D2)                                                  */
+/* ------------------------------------------------------------------ */
+
+/** A value Excel must keep as text (for example a phone number's leading 0). */
+type TextCell = { text: string };
+const asText = (s: string | null | undefined): TextCell | null =>
+  s ? { text: s } : null;
+
+const NUMBER_LIKE = /^[+-]?[\d\s().-]+$/;
+
+function cell(v: unknown): string {
+  if (v == null) return "";
+  let s: string;
+  if (typeof v === "object" && v !== null && "text" in v) {
+    s = `="${String((v as TextCell).text).replace(/"/g, "")}"`;
+  } else {
+    s = v instanceof Date ? toDateInputValue(v) : String(v);
+    // Stop text that starts with = + - @ from running as an Excel formula.
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !NUMBER_LIKE.test(s)) {
+      s = `'${s}`;
+    }
+  }
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export async function exportPatientsCsv(): Promise<string> {
+/** UTF-8 with a BOM and Windows line breaks, so Excel shows every language correctly. */
+function toCsv(headers: string[], rows: unknown[][]): string {
+  const lines = [headers, ...rows].map((r) => r.map(cell).join(","));
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+
+const yesNo = (b: boolean) => (b ? "Yes" : "No");
+
+export async function patientsCsv(): Promise<string> {
   const patients = await db.patient.findMany({
-    where: { deletedAt: null },
-    orderBy: { createdAt: "desc" },
-    include: { sessions: true },
+    orderBy: { createdAt: "asc" },
+    include: { sessions: { select: { date: true } } },
   });
-  return toCsv(
-    patients.map((p) => ({
-      code: p.code,
-      name: p.fullName,
-      gender: p.gender ?? "",
-      age: p.age ?? "",
-      dob: p.dateOfBirth ? format(p.dateOfBirth, "yyyy-MM-dd") : "",
-      phone: p.phone ?? "",
-      address: p.address ?? "",
-      occupation: p.occupation ?? "",
-      sessions: p.sessions.length,
-      createdAt: format(p.createdAt, "yyyy-MM-dd HH:mm"),
-    })),
-    [
-      ["code", "Patient ID"],
-      ["name", "Name"],
-      ["gender", "Gender"],
-      ["age", "Age"],
-      ["dob", "Date of Birth"],
-      ["phone", "Phone"],
-      ["address", "Address"],
-      ["occupation", "Occupation"],
-      ["sessions", "Total Sessions"],
-      ["createdAt", "Created At"],
-    ],
-  );
+
+  const headers = [
+    "Patient ID",
+    "Full name",
+    "Gender",
+    "Date of birth",
+    "Age",
+    "Phone",
+    "Address",
+    "Occupation",
+    "Medical history",
+    "Notes",
+    "Sessions",
+    "Last visit",
+    "Deleted",
+    "Added on",
+  ];
+
+  const rows = patients.map((p) => {
+    const last = p.sessions.length
+      ? p.sessions.map((s) => s.date).sort((a, b) => b.getTime() - a.getTime())[0]
+      : null;
+    return [
+      p.code,
+      p.fullName,
+      p.gender,
+      p.dateOfBirth,
+      patientAge(p.dateOfBirth, p.age),
+      asText(p.phone),
+      p.address,
+      p.occupation,
+      p.medicalHistory,
+      p.notes,
+      p.sessions.length,
+      last,
+      yesNo(p.deletedAt != null),
+      p.createdAt,
+    ];
+  });
+
+  return toCsv(headers, rows);
 }
 
-export async function exportSessionsCsv(): Promise<string> {
-  const sessions = await db.session.findMany({
-    orderBy: { date: "desc" },
-    include: { patient: true, postures: { include: { posture: true } } },
-  });
-  return toCsv(
-    sessions.map((s) => ({
-      code: s.patient.code,
-      name: s.patient.fullName,
-      sessionNo: s.sessionNo,
-      date: format(s.date, "yyyy-MM-dd HH:mm"),
-      complaint: s.chiefComplaint ?? "",
-      painScore: s.painScore ?? "",
-      diagnosis: s.diagnosis ?? "",
-      fee: s.fee,
-      isPaid: s.isPaid ? "Paid" : "Unpaid",
-      nextVisit: s.nextVisitDate
-        ? format(s.nextVisitDate, "yyyy-MM-dd")
-        : "",
-      postures: s.postures.map((sp) => sp.posture.title).join("; "),
-    })),
-    [
-      ["code", "Patient ID"],
-      ["name", "Name"],
-      ["sessionNo", "Session #"],
-      ["date", "Date"],
-      ["complaint", "Chief Complaint"],
-      ["painScore", "Pain Score"],
-      ["diagnosis", "Diagnosis"],
-      ["fee", "Fee"],
-      ["isPaid", "Paid"],
-      ["nextVisit", "Next Visit"],
-      ["postures", "Postures"],
-    ],
-  );
+export async function sessionsCsv(): Promise<string> {
+  const [settings, sessions] = await Promise.all([
+    getSettings(),
+    db.session.findMany({
+      orderBy: [{ date: "asc" }, { sessionNo: "asc" }],
+      include: {
+        patient: { select: { code: true, fullName: true } },
+        postures: {
+          orderBy: { sortOrder: "asc" },
+          include: { posture: { select: { title: true } } },
+        },
+      },
+    }),
+  ]);
+
+  const headers = [
+    "Patient ID",
+    "Patient name",
+    "Session no",
+    "Date",
+    "Problem",
+    "Pain score",
+    "Diagnosis",
+    "Assessment",
+    "Treatment given",
+    "Prescription",
+    "Advice",
+    "Next visit",
+    `Fee (${settings.currency})`,
+    "Paid",
+    "Exercises",
+  ];
+
+  const rows = sessions.map((s) => [
+    s.patient.code,
+    s.patient.fullName,
+    s.sessionNo,
+    s.date,
+    s.chiefComplaint,
+    s.painScore,
+    s.diagnosis,
+    s.assessment,
+    s.treatmentGiven,
+    s.prescription,
+    s.adviceLine,
+    s.nextVisitDate,
+    s.fee,
+    yesNo(s.isPaid),
+    s.postures
+      .map((sp) => {
+        const title = sp.titleSnap ?? sp.posture?.title ?? "Posture";
+        const bits = [
+          sp.reps != null ? `${sp.reps} ${sp.repsUnit ?? "times"}` : null,
+          sp.sets != null ? `${sp.sets} sets` : null,
+          sp.holdSecs ? `${sp.holdSecs}s hold` : null,
+          sp.timesPerDay ? `${sp.timesPerDay}x/day` : null,
+        ].filter(Boolean);
+        return bits.length ? `${title} (${bits.join(", ")})` : title;
+      })
+      .join(" | "),
+  ]);
+
+  return toCsv(headers, rows);
 }

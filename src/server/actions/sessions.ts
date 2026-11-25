@@ -14,9 +14,15 @@ import {
 } from "@/server/services/sessions";
 import { fail, ok, type ActionResult } from "./types";
 
+/**
+ * Adds a new session with the provided form data
+ * @param formData - The form data containing session information
+ * @returns A promise that resolves to an action result containing the created session or an error message
+ */
 export async function addSession(
   formData: FormData,
 ): Promise<ActionResult<unknown>> {
+  // Convert form data entries to a raw object
   const raw = Object.fromEntries(formData.entries());
   // Postures arrive as repeated keys; rebuild the array.
   const postures = buildPostures(formData);
