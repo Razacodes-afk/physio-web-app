@@ -88,3 +88,31 @@ export async function changePassword(
   const hash = await hashPassword(next);
   await db.user.update({ where: { id: userId }, data: { passwordHash: hash } });
 }
+
+// New function for username update
+export async function updateUsername(
+  userId: string,
+  newUsername: string,
+  currentPassword: string,
+): Promise<void> {
+  const user = await db.user.findUnique({ where: { id: userId } });
+  if (!user) throw new Error("User not found");
+
+  // verify current password
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) throw new Error("Current password is incorrect");
+
+  // check uniqueness: username must be unique across all users except this one
+  const existing = await db.user.findUnique({
+    where: { username: newUsername },
+  });
+  if (existing && existing.id !== userId) {
+    throw new Error("Username already taken");
+  }
+
+  // update
+  await db.user.update({
+    where: { id: userId },
+    data: { username: newUsername },
+  });
+}

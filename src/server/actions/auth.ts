@@ -2,15 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
+import { z } from "zod";
 import { authOptions } from "@/auth";
 import { saveImage } from "@/lib/storage";
 import { getSettings, updateSettings } from "@/server/services/settings";
 import {
   setupUser,
   changePassword,
+  updateUsername,
 } from "@/server/services/auth";
 import { changePasswordSchema } from "@/lib/validations/settings";
 import { fail, ok, type ActionResult } from "./types";
+
+const updateUsernameSchema = z.object({
+  newUsername: z.string().trim().min(3, "Username must be at least 3 characters"),
+  currentPassword: z.string().min(1, "Current password is required"),
+});
 
 export async function setupAccount(
   formData: FormData,
@@ -76,5 +83,32 @@ export async function changePasswordAction(
     return ok("changed");
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Could not change password");
+  }
+}
+
+export async function updateUsernameAction(
+  formData: FormData,
+): Promise<ActionResult<string>> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return fail("Not signed in");
+
+  const parsed = updateUsernameSchema.safeParse({
+    newUsername: String(formData.get("newUsername") ?? ""),
+    currentPassword: String(formData.get("currentPassword") ?? ""),
+  });
+
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Invalid data");
+  }
+
+  const { newUsername, currentPassword } = parsed.data;
+
+  try {
+    await updateUsername(session.user.id, newUsername, currentPassword);
+    revalidatePath("/settings");
+    revalidatePath("/");
+    return ok("Username updated.");
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "Failed to update username");
   }
 }

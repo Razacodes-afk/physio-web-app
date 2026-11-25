@@ -1,8 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { updateSettingsAction, updateLogo } from "@/server/actions/settings";
-import { changePasswordAction } from "@/server/actions/auth";
+import {
+  changePasswordAction,
+  updateUsernameAction,
+} from "@/server/actions/auth";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +61,7 @@ type MainForm = {
 };
 
 type AccountForm = {
+  newUsername: string;
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
@@ -67,11 +72,13 @@ type Message = { kind: "ok" | "error"; text: string };
 const CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED"] as const;
 
 export function SettingsForm({ settings }: SettingsFormProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<"business" | "pricing" | "print" | "account">(
     "business",
   );
   const [main, setMain] = useState<MainForm>(settings as MainForm);
   const [account, setAccount] = useState<AccountForm>({
+    newUsername: "",
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
@@ -170,24 +177,61 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     e: React.FormEvent<HTMLFormElement>,
   ) {
     e.preventDefault();
+    const wantsUsername = account.newUsername.trim().length > 0;
+    const wantsPassword =
+      account.newPassword.length > 0 || account.confirmPassword.length > 0;
+
+    if (!wantsUsername && !wantsPassword) {
+      setAccountMessage({
+        kind: "error",
+        text: "Enter a new username or a new password.",
+      });
+      return;
+    }
+
     setAccountPending(true);
     setAccountMessage(null);
-    const fd = new FormData();
-    fd.append("currentPassword", account.currentPassword);
-    fd.append("newPassword", account.newPassword);
-    fd.append("confirmPassword", account.confirmPassword);
-    const res = await changePasswordAction(fd);
-    setAccountPending(false);
-    if (res.ok) {
-      setAccountMessage({ kind: "ok", text: "Password changed." });
-      setAccount({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-    } else {
-      setAccountMessage({ kind: "error", text: res.error });
+    const updated: string[] = [];
+
+    if (wantsUsername) {
+      const fd = new FormData();
+      fd.append("newUsername", account.newUsername.trim());
+      fd.append("currentPassword", account.currentPassword);
+      const res = await updateUsernameAction(fd);
+      if (!res.ok) {
+        setAccountPending(false);
+        setAccountMessage({ kind: "error", text: res.error });
+        return;
+      }
+      updated.push("Username");
     }
+
+    if (wantsPassword) {
+      const fd = new FormData();
+      fd.append("currentPassword", account.currentPassword);
+      fd.append("newPassword", account.newPassword);
+      fd.append("confirmPassword", account.confirmPassword);
+      const res = await changePasswordAction(fd);
+      if (!res.ok) {
+        setAccountPending(false);
+        setAccountMessage({ kind: "error", text: res.error });
+        return;
+      }
+      updated.push("Password");
+    }
+
+    setAccountPending(false);
+    setAccountMessage({
+      kind: "ok",
+      text: `${updated.join(" and ")} updated.`,
+    });
+    setAccount({
+      newUsername: "",
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+    if (wantsUsername) router.refresh();
   }
 
   function messageBox(message: Message | null) {
@@ -207,7 +251,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
       <CardHeader>
         <CardTitle>Clinic settings</CardTitle>
         <CardDescription>
-          Business details, pricing, print layout and account password.
+          Business details, pricing, print layout and account settings.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -245,14 +289,28 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="newPassword">New password</Label>
+                <Label htmlFor="newUsername">New username (optional)</Label>
+                <Input
+                  id="newUsername"
+                  name="newUsername"
+                  autoComplete="username"
+                  minLength={3}
+                  placeholder="Leave blank to keep current"
+                  value={account.newUsername}
+                  onChange={(e) =>
+                    setAccountField("newUsername", e.currentTarget.value)
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="newPassword">New password (optional)</Label>
                 <Input
                   id="newPassword"
                   name="newPassword"
                   type="password"
                   autoComplete="new-password"
-                  required
                   minLength={8}
+                  placeholder="Leave blank to keep current"
                   value={account.newPassword}
                   onChange={(e) =>
                     setAccountField("newPassword", e.currentTarget.value)
@@ -266,7 +324,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                   name="confirmPassword"
                   type="password"
                   autoComplete="new-password"
-                  required
                   value={account.confirmPassword}
                   onChange={(e) =>
                     setAccountField(
@@ -278,7 +335,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               </div>
               <div className="md:col-span-2">
                 <Button type="submit" disabled={accountPending}>
-                  {accountPending ? "Changing…" : "Change password"}
+                  {accountPending ? "Saving…" : "Save account changes"}
                 </Button>
               </div>
             </form>
@@ -288,7 +345,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
             <form onSubmit={handleMainSubmit} className="space-y-4">
               {tab === "business" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                
                   <div className="flex flex-col gap-2 md:col-span-2">
                     <Label htmlFor="doctorName">Doctor name</Label>
                     <Input
@@ -456,7 +512,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
               )}
               {tab === "print" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  
                   <div className="flex flex-col gap-2 md:col-span-2">
                     <Label htmlFor="printFooterText">Print footer text</Label>
                     <Input
