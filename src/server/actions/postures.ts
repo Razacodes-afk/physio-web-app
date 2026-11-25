@@ -7,8 +7,6 @@ import {
   updatePosture,
   listPostures,
   getPosture,
-  deactivatePosture,
-  activatePosture,
   deletePosture,
   postureUsage,
 } from "@/server/services/postures";
@@ -57,26 +55,6 @@ export async function editPosture(
     return ok(posture);
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Could not update posture");
-  }
-}
-
-export async function deactivatePostureAction(id: string): Promise<ActionResult<unknown>> {
-  try {
-    const p = await deactivatePosture(id);
-    revalidatePath("/postures");
-    return ok(p);
-  } catch (e) {
-    return fail(e instanceof Error ? e.message : "Could not deactivate posture");
-  }
-}
-
-export async function activatePostureAction(id: string): Promise<ActionResult<unknown>> {
-  try {
-    const p = await activatePosture(id);
-    revalidatePath("/postures");
-    return ok(p);
-  } catch (e) {
-    return fail(e instanceof Error ? e.message : "Could not activate posture");
   }
 }
 

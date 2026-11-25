@@ -1,13 +1,12 @@
 import { db } from "@/lib/db";
-import { patientAge } from "@/lib/age";
 import { toDateInputValue } from "@/lib/date-input";
 import { getSettings } from "./settings";
 
 /**
- * Dashboard numbers (FR-D1).
- * Day and month windows use the computer's local time. Session dates are
- * stored as the date the doctor picked, so this is right for a clinic whose
- * PC clock is in the clinic's own time zone.
+- Dashboard numbers (FR-D1).
+- Day and month windows use the computer's local time. Session dates are
+- stored as the date the doctor picked, so this is right for a clinic whose
+- PC clock is in the clinic's own time zone.
  */
 export async function getDashboardStats() {
   const now = new Date();
@@ -100,11 +99,8 @@ export async function patientsCsv(): Promise<string> {
     "Patient ID",
     "Full name",
     "Gender",
-    "Date of birth",
     "Age",
     "Phone",
-    "Address",
-    "Occupation",
     "Medical history",
     "Notes",
     "Sessions",
@@ -121,11 +117,8 @@ export async function patientsCsv(): Promise<string> {
       p.code,
       p.fullName,
       p.gender,
-      p.dateOfBirth,
-      patientAge(p.dateOfBirth, p.age),
+      p.age,
       asText(p.phone),
-      p.address,
-      p.occupation,
       p.medicalHistory,
       p.notes,
       p.sessions.length,

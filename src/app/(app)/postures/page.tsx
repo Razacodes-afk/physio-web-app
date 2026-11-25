@@ -19,14 +19,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default async function PosturesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; inactive?: string }>;
+  searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const category = typeof sp.category === "string" ? sp.category : "";
-  const showInactive = sp.inactive === "1";
 
-  const postures = await getPostures({ q, category, includeInactive: showInactive });
+  const postures = await getPostures({ q, category });
   const filtered = Boolean(q || category);
 
   return (
@@ -64,17 +63,8 @@ export default async function PosturesPage({
               </option>
             ))}
           </Select>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="inactive"
-              value="1"
-              defaultChecked={showInactive}
-            />
-            Show inactive
-          </label>
           <Button type="submit">Filter</Button>
-          {(filtered || showInactive) && (
+          {filtered && (
             <Link href="/postures">
               <Button variant="outline" size="sm">
                 Clear
@@ -105,9 +95,7 @@ export default async function PosturesPage({
               return (
                 <div
                   key={p.id}
-                  className={`overflow-hidden rounded-xl border bg-card ${
-                    p.isActive ? "" : "opacity-70"
-                  }`}
+                  className="overflow-hidden rounded-xl border bg-card"
                 >
                   <Link href={`/postures/${p.id}/edit`} className="block">
                     <div className="aspect-[4/3] bg-muted">
@@ -128,7 +116,6 @@ export default async function PosturesPage({
                         >
                           {p.title}
                         </Link>
-                        {!p.isActive && <Badge variant="secondary">Inactive</Badge>}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge variant="outline">{cap(p.category)}</Badge>
@@ -144,7 +131,7 @@ export default async function PosturesPage({
                         </p>
                       )}
                     </div>
-                    <PostureCardActions id={p.id} title={p.title} isActive={p.isActive} />
+                    <PostureCardActions id={p.id} title={p.title} />
                   </div>
                 </div>
               );

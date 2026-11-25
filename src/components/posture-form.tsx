@@ -16,7 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 
 export interface PostureFormPosture {
   id: string;
@@ -24,7 +23,7 @@ export interface PostureFormPosture {
   category: string;
   imagePath: string;
   description?: string | null;
-  steps: string;
+  steps?: string | null;
   defaultReps?: number | null;
   defaultSets?: number | null;
   defaultHoldSecs?: number | null;
@@ -37,10 +36,6 @@ type FormValues = {
   title: string;
   category: string;
   shortInstruction: string;
-  shortInstructionUr: string;
-  description: string;
-  steps: string;
-  precautions: string;
   defaultReps: string;
   defaultSets: string;
   defaultHoldSecs: string;
@@ -50,10 +45,6 @@ const EMPTY: FormValues = {
   title: "",
   category: "",
   shortInstruction: "",
-  shortInstructionUr: "",
-  description: "",
-  steps: "",
-  precautions: "",
   defaultReps: "",
   defaultSets: "",
   defaultHoldSecs: "",
@@ -66,10 +57,6 @@ function toValues(p: PostureFormPosture): FormValues {
     title: p.title,
     category: p.category,
     shortInstruction: p.shortInstruction ?? "",
-    shortInstructionUr: p.shortInstructionUr ?? "",
-    description: p.description ?? "",
-    steps: p.steps,
-    precautions: p.precautions ?? "",
     defaultReps: p.defaultReps != null ? String(p.defaultReps) : "",
     defaultSets: p.defaultSets != null ? String(p.defaultSets) : "",
     defaultHoldSecs: p.defaultHoldSecs != null ? String(p.defaultHoldSecs) : "",
@@ -226,19 +213,6 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
               />
             </div>
 
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="shortInstructionUr">
-                Urdu instruction, optional ({values.shortInstructionUr.length}/120)
-              </Label>
-              <Input
-                id="shortInstructionUr"
-                dir="rtl"
-                maxLength={120}
-                value={values.shortInstructionUr}
-                onChange={(e) => setField("shortInstructionUr", e.currentTarget.value)}
-              />
-            </div>
-
             <div className="flex flex-col gap-2">
               <Label htmlFor="defaultReps">Default reps</Label>
               <Input
@@ -270,35 +244,6 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
                 max="9999"
                 value={values.defaultHoldSecs}
                 onChange={(e) => setField("defaultHoldSecs", e.currentTarget.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="steps">Steps</Label>
-              <Textarea
-                id="steps"
-                required
-                maxLength={4000}
-                value={values.steps}
-                onChange={(e) => setField("steps", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                maxLength={1000}
-                value={values.description}
-                onChange={(e) => setField("description", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="precautions">Precautions</Label>
-              <Textarea
-                id="precautions"
-                maxLength={1000}
-                value={values.precautions}
-                onChange={(e) => setField("precautions", e.currentTarget.value)}
               />
             </div>
           </div>

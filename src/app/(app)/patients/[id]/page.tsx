@@ -9,7 +9,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PatientActions } from "@/components/patient-actions";
-import { patientAge } from "@/lib/age";
 import { fmtDate } from "@/lib/utils";
 import { getPatientById } from "@/server/actions/patients";
 
@@ -32,8 +31,6 @@ export default async function PatientProfilePage({
   if (!patient) notFound();
   if (patient.deletedAt) redirect("/patients?deleted=1");
 
-  const age = patientAge(patient.dateOfBirth, patient.age);
-
   return (
     <div className="space-y-6">
       <Card>
@@ -46,14 +43,8 @@ export default async function PatientProfilePage({
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Gender" value={patient.gender} />
-          <Field label="Age" value={age} />
-          <Field
-            label="Date of birth"
-            value={patient.dateOfBirth ? fmtDate(patient.dateOfBirth) : null}
-          />
+          <Field label="Age" value={patient.age} />
           <Field label="Phone" value={patient.phone} />
-          <Field label="Occupation" value={patient.occupation} />
-          <Field label="Address" value={patient.address} />
           <div className="sm:col-span-2 lg:col-span-3">
             <Field label="Medical history" value={patient.medicalHistory} />
           </div>
@@ -81,23 +72,23 @@ export default async function PatientProfilePage({
                     href={`/patients/${patient.id}/sessions/${s.id}`}
                     className="block rounded-md border p-3 hover:bg-secondary/60"
                   >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-medium">
-                      Session {s.sessionNo} · {fmtDate(s.date)}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      {s.painScore != null && (
-                        <Badge variant="outline">Pain {s.painScore}/10</Badge>
-                      )}
-                      <Badge variant={s.isPaid ? "success" : "secondary"}>
-                        {s.isPaid ? "Paid" : "Unpaid"}
-                      </Badge>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium">
+                        Session {s.sessionNo} · {fmtDate(s.date)}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        {s.painScore != null && (
+                          <Badge variant="outline">Pain {s.painScore}/10</Badge>
+                        )}
+                        <Badge variant={s.isPaid ? "success" : "secondary"}>
+                          {s.isPaid ? "Paid" : "Unpaid"}
+                        </Badge>
+                      </div>
                     </div>
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {s.chiefComplaint || "No complaint recorded"} · {s.postures.length}{" "}
-                    posture{s.postures.length !== 1 ? "s" : ""} · Fee {s.fee}
-                  </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {s.chiefComplaint || "No complaint recorded"} · {s.postures.length}{" "}
+                      posture{s.postures.length !== 1 ? "s" : ""} · Fee {s.fee}
+                    </p>
                   </Link>
                 </li>
               ))}

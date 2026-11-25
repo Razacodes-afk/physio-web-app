@@ -23,11 +23,8 @@ export interface PatientFormPatient {
   code?: string;
   fullName: string;
   gender?: string | null;
-  dateOfBirth?: Date | string | null;
   age?: number | null;
   phone?: string | null;
-  address?: string | null;
-  occupation?: string | null;
   medicalHistory?: string | null;
   notes?: string | null;
 }
@@ -35,11 +32,8 @@ export interface PatientFormPatient {
 type FormValues = {
   fullName: string;
   gender: string;
-  dateOfBirth: string;
   age: string;
   phone: string;
-  address: string;
-  occupation: string;
   medicalHistory: string;
   notes: string;
 };
@@ -47,30 +41,18 @@ type FormValues = {
 const EMPTY_VALUES: FormValues = {
   fullName: "",
   gender: "",
-  dateOfBirth: "",
   age: "",
   phone: "",
-  address: "",
-  occupation: "",
   medicalHistory: "",
   notes: "",
 };
-
-function toDateInputValue(d: Date | string): string {
-  const date = typeof d === "string" ? new Date(d) : d;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 function patientToValues(p: PatientFormPatient): FormValues {
   return {
     fullName: p.fullName ?? "",
     gender: p.gender ?? "",
-    dateOfBirth: p.dateOfBirth ? toDateInputValue(p.dateOfBirth) : "",
     age: p.age != null ? String(p.age) : "",
     phone: p.phone ?? "",
-    address: p.address ?? "",
-    occupation: p.occupation ?? "",
     medicalHistory: p.medicalHistory ?? "",
     notes: p.notes ?? "",
   };
@@ -97,11 +79,8 @@ export function PatientForm({ patient }: { patient?: PatientFormPatient }) {
     const fd = new FormData();
     fd.append("fullName", values.fullName);
     fd.append("gender", values.gender);
-    fd.append("dateOfBirth", values.dateOfBirth);
     fd.append("age", values.age);
     fd.append("phone", values.phone);
-    fd.append("address", values.address);
-    fd.append("occupation", values.occupation);
     fd.append("medicalHistory", values.medicalHistory);
     fd.append("notes", values.notes);
 
@@ -171,16 +150,6 @@ export function PatientForm({ patient }: { patient?: PatientFormPatient }) {
               </Select>
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="dateOfBirth">Date of birth</Label>
-              <Input
-                id="dateOfBirth"
-                name="dateOfBirth"
-                type="date"
-                value={values.dateOfBirth}
-                onChange={(e) => setField("dateOfBirth", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
               <Label htmlFor="age">Age</Label>
               <Input
                 id="age"
@@ -192,7 +161,7 @@ export function PatientForm({ patient }: { patient?: PatientFormPatient }) {
                 onChange={(e) => setField("age", e.currentTarget.value)}
               />
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:col-span-2">
               <Label htmlFor="phone">Phone</Label>
               <Input
                 id="phone"
@@ -200,26 +169,6 @@ export function PatientForm({ patient }: { patient?: PatientFormPatient }) {
                 type="tel"
                 value={values.phone}
                 onChange={(e) => setField("phone", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="occupation">Occupation</Label>
-              <Input
-                id="occupation"
-                name="occupation"
-                maxLength={120}
-                value={values.occupation}
-                onChange={(e) => setField("occupation", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="address">Address</Label>
-              <Input
-                id="address"
-                name="address"
-                maxLength={300}
-                value={values.address}
-                onChange={(e) => setField("address", e.currentTarget.value)}
               />
             </div>
             <div className="flex flex-col gap-2 md:col-span-2">

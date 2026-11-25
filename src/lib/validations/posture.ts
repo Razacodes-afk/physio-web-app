@@ -18,7 +18,7 @@ export const postureSchema = z.object({
   title: z.string().trim().min(2, "Title is required").max(120),
   category: z.enum(POSTURE_CATEGORIES, { message: "Pick a category" }),
   description: emptyable(z.string().trim().max(1000)),
-  steps: z.string().trim().min(1, "At least one step is required").max(4000),
+  steps: z.string().trim().max(4000).optional().default(""),
   defaultReps: emptyable(z.coerce.number().int().min(0).max(9999)),
   defaultSets: emptyable(z.coerce.number().int().min(0).max(999)),
   defaultHoldSecs: emptyable(z.coerce.number().int().min(0).max(9999)),

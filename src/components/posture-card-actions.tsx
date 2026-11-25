@@ -12,42 +12,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  activatePostureAction,
-  deactivatePostureAction,
-  deletePostureAction,
-} from "@/server/actions/postures";
+import { deletePostureAction } from "@/server/actions/postures";
 
 export function PostureCardActions({
   id,
   title,
-  isActive,
 }: {
   id: string;
   title: string;
-  isActive: boolean;
+  isActive?: boolean;
 }) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
-
-  async function toggleActive() {
-    setPending(true);
-    try {
-      const res = isActive
-        ? await deactivatePostureAction(id)
-        : await activatePostureAction(id);
-      if (res.ok) {
-        toast.success(isActive ? `“${title}” deactivated.` : `“${title}” activated.`);
-        router.refresh();
-      } else {
-        toast.error(res.error);
-      }
-    } catch {
-      toast.error("Something went wrong.");
-    }
-    setPending(false);
-  }
 
   async function onDelete() {
     setPending(true);
@@ -76,9 +53,6 @@ export function PostureCardActions({
             Edit
           </Button>
         </Link>
-        <Button size="sm" variant="outline" onClick={toggleActive} disabled={pending}>
-          {isActive ? "Deactivate" : "Activate"}
-        </Button>
         <Button
           size="sm"
           variant="destructive"
@@ -95,8 +69,7 @@ export function PostureCardActions({
         </DialogHeader>
         <DialogContent>
           <p className="text-sm text-muted-foreground">
-            “{title}” will be deleted. If it was used in any session, it is
-            deactivated instead, so old sessions stay complete.
+            “{title}” will be deleted.
           </p>
         </DialogContent>
         <DialogFooter>

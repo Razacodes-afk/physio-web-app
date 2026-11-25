@@ -23,11 +23,8 @@ export async function createPatient(input: PatientInput) {
         code,
         fullName: parsed.fullName,
         gender: parsed.gender || null,
-        dateOfBirth: parsed.dateOfBirth ? new Date(parsed.dateOfBirth) : null,
         age: parsed.age ?? null,
         phone: parsed.phone || null,
-        address: parsed.address || null,
-        occupation: parsed.occupation || null,
         medicalHistory: parsed.medicalHistory || null,
         notes: parsed.notes || null,
       },
@@ -106,11 +103,8 @@ export async function updatePatient(id: string, input: PatientInput) {
     data: {
       fullName: parsed.fullName,
       gender: parsed.gender || null,
-      dateOfBirth: parsed.dateOfBirth ? new Date(parsed.dateOfBirth) : null,
       age: parsed.age ?? null,
       phone: parsed.phone || null,
-      address: parsed.address || null,
-      occupation: parsed.occupation || null,
       medicalHistory: parsed.medicalHistory || null,
       notes: parsed.notes || null,
     },
@@ -135,9 +129,9 @@ export async function restorePatient(id: string) {
 }
 
 /**
- * Purge patients soft-deleted more than 30 days ago.
- * Only patients with NO sessions are purged: sessions are medical records
- * that must be kept (NFR-L1), and the database blocks deleting them anyway.
+- Purge patients soft-deleted more than 30 days ago.
+- Only patients with NO sessions are purged: sessions are medical records
+- that must be kept (NFR-L1), and the database blocks deleting them anyway.
  */
 export async function purgeOldDeletedPatients() {
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
