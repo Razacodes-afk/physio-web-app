@@ -24,9 +24,9 @@ async function nextSessionNo(
 }
 
 /**
- * Build SessionPosture rows from the validated input, freezing the
- * print-relevant posture fields into snapshot columns (FR-S7: editing or
- * deleting a posture later must not rewrite a past session's print sheet).
+- Build SessionPosture rows from the validated input, freezing the
+- print-relevant posture fields into snapshot columns (FR-S7: editing or
+- deleting a posture later must not rewrite a past session's print sheet).
  */
 async function toPostureRows(
   postures: SessionPostureInput[],
@@ -55,9 +55,12 @@ async function toPostureRows(
 }
 
 /** Create a session. sessionNo is computed inside a transaction (FR-S1) and
- *  the fee is snapshotted from Settings at creation (FR-S4/FR-S5). */
+-  the net fee after discount is saved. */
 export async function createSession(input: SessionInput) {
   const parsed = sessionSchema.parse(input);
+  const discount = parsed.discount ?? 0;
+  const totalFee = Math.max(0, parsed.fee - discount);
+
   const session = await db.$transaction(async (tx) => {
     const sessionNo = await nextSessionNo(parsed.patientId, tx.session.findMany);
     const created = await tx.session.create({
@@ -67,13 +70,11 @@ export async function createSession(input: SessionInput) {
         date: new Date(parsed.date),
         chiefComplaint: parsed.chiefComplaint || null,
         painScore: parsed.painScore ?? null,
-        assessment: parsed.assessment || null,
-        diagnosis: parsed.diagnosis || null,
-        treatmentGiven: parsed.treatmentGiven || null,
         prescription: parsed.prescription || null,
         adviceLine: parsed.adviceLine || null,
         nextVisitDate: parsed.nextVisitDate ? new Date(parsed.nextVisitDate) : null,
-        fee: parsed.fee,
+        fee: totalFee,
+        discount,
         isPaid: parsed.isPaid ?? false,
         postures: {
           create: await toPostureRows(parsed.postures, tx.posture),
@@ -87,6 +88,7 @@ export async function createSession(input: SessionInput) {
     patientId: session.patientId,
     sessionNo: session.sessionNo,
     fee: session.fee,
+    discount: session.discount,
   });
   return session;
 }
@@ -97,6 +99,9 @@ export async function updateSession(id: string, input: SessionInput) {
   const prev = await db.session.findUnique({ where: { id } });
   if (!prev) throw new Error("Session not found");
 
+  const discount = parsed.discount ?? 0;
+  const totalFee = Math.max(0, parsed.fee - discount);
+
   const next = await db.$transaction(async (tx) => {
     const updated = await tx.session.update({
       where: { id },
@@ -104,13 +109,11 @@ export async function updateSession(id: string, input: SessionInput) {
         date: new Date(parsed.date),
         chiefComplaint: parsed.chiefComplaint || null,
         painScore: parsed.painScore ?? null,
-        assessment: parsed.assessment || null,
-        diagnosis: parsed.diagnosis || null,
-        treatmentGiven: parsed.treatmentGiven || null,
         prescription: parsed.prescription || null,
         adviceLine: parsed.adviceLine || null,
         nextVisitDate: parsed.nextVisitDate ? new Date(parsed.nextVisitDate) : null,
-        fee: parsed.fee,
+        fee: totalFee,
+        discount,
         isPaid: parsed.isPaid ?? prev.isPaid,
       },
     });
@@ -159,8 +162,8 @@ export async function listSessions(patientId: string) {
 }
 
 /**
- * FR-S6: when starting session N, return session N-1's prescription and
- * postures so the doctor can continue or copy them.
+- FR-S6: when starting session N, return session N-1's prescription and
+- postures so the doctor can continue or copy them.
  */
 export async function getPreviousSession(patientId: string, sessionNo: number) {
   if (sessionNo <= 1) return null;

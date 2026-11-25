@@ -70,12 +70,16 @@ export default async function SessionPage({
             label="Pain score"
             value={session.painScore != null ? `${session.painScore}/10` : null}
           />
-          <Field label="Diagnosis" value={session.diagnosis} />
           <Field
-            label="Fee"
+            label="Total fee"
             value={
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-2">
                 {settings.currency} {session.fee.toLocaleString()}
+                {session.discount > 0 && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    (discount {settings.currency} {session.discount.toLocaleString()})
+                  </span>
+                )}
                 <Badge variant={session.isPaid ? "success" : "secondary"}>
                   {session.isPaid ? "Paid" : "Unpaid"}
                 </Badge>
@@ -88,12 +92,6 @@ export default async function SessionPage({
           />
           <div className="sm:col-span-2 lg:col-span-3">
             <Field label="Advice line" value={session.adviceLine} />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <Field label="Assessment" value={session.assessment} />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <Field label="Treatment given" value={session.treatmentGiven} />
           </div>
           <div className="sm:col-span-2 lg:col-span-3">
             <Field label="Prescription" value={session.prescription} />

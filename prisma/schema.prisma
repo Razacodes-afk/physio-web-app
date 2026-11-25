@@ -70,7 +70,8 @@ model Session {
   prescription   String?
   adviceLine     String? // short advice strip for print (<=140 chars)
   nextVisitDate  DateTime?
-  fee            Int              // copied from Settings at creation
+  fee            Int              // net total after discount
+  discount       Int              @default(0)
   isPaid         Boolean          @default(false)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt

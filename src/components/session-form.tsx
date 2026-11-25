@@ -47,13 +47,11 @@ export interface SessionInit {
   date: string;
   chiefComplaint: string;
   painScore: string;
-  assessment: string;
-  diagnosis: string;
-  treatmentGiven: string;
   prescription: string;
   adviceLine: string;
   nextVisitDate: string;
   fee: string;
+  discount?: string;
   isPaid: boolean;
   rows: SessionRow[];
 }
@@ -61,7 +59,24 @@ export interface SessionInit {
 const UNITS = ["times", "each leg", "each side"];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-type Values = Omit<SessionInit, "id" | "rows">;
+function getTomorrowStr(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+type Values = {
+  date: string;
+  chiefComplaint: string;
+  painScore: string;
+  prescription: string;
+  adviceLine: string;
+  nextVisitDate: string;
+  fee: string;
+  discount: string;
+  isPaid: boolean;
+};
 
 export function SessionForm({
   patient,
@@ -82,41 +97,46 @@ export function SessionForm({
 }) {
   const router = useRouter();
   const isEdit = Boolean(session);
+  const minNextVisit = getTomorrowStr();
 
-  const [values, setValues] = useState<Values>(() =>
-    session
-      ? {
-          date: session.date,
-          chiefComplaint: session.chiefComplaint,
-          painScore: session.painScore,
-          assessment: session.assessment,
-          diagnosis: session.diagnosis,
-          treatmentGiven: session.treatmentGiven,
-          prescription: session.prescription,
-          adviceLine: session.adviceLine,
-          nextVisitDate: session.nextVisitDate,
-          fee: session.fee,
-          isPaid: session.isPaid,
-        }
-      : {
-          date: today,
-          chiefComplaint: "",
-          painScore: "",
-          assessment: "",
-          diagnosis: "",
-          treatmentGiven: "",
-          prescription: "",
-          adviceLine: "",
-          nextVisitDate: "",
-          fee: String(defaultFee),
-          isPaid: false,
-        },
-  );
+  const [values, setValues] = useState<Values>(() => {
+    if (session) {
+      const savedTotal = Number(session.fee) || 0;
+      const savedDiscount = Number(session.discount) || 0;
+      const baseFee = savedDiscount > 0 ? savedTotal + savedDiscount : savedTotal;
+      return {
+        date: session.date,
+        chiefComplaint: session.chiefComplaint,
+        painScore: session.painScore,
+        prescription: session.prescription,
+        adviceLine: session.adviceLine,
+        nextVisitDate: session.nextVisitDate,
+        fee: String(baseFee),
+        discount: savedDiscount > 0 ? String(savedDiscount) : "",
+        isPaid: session.isPaid,
+      };
+    }
+    return {
+      date: today,
+      chiefComplaint: "",
+      painScore: "",
+      prescription: "",
+      adviceLine: "",
+      nextVisitDate: "",
+      fee: String(defaultFee),
+      discount: "",
+      isPaid: false,
+    };
+  });
   const [rows, setRows] = useState<SessionRow[]>(session?.rows ?? []);
   const [search, setSearch] = useState("");
   const [cat, setCat] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  const numericFee = Math.max(0, Math.floor(Number(values.fee) || 0));
+  const numericDiscount = Math.max(0, Math.floor(Number(values.discount) || 0));
+  const totalFee = Math.max(0, numericFee - numericDiscount);
 
   function setField<K extends keyof Values>(key: K, value: Values[K]) {
     setValues((v) => ({ ...v, [key]: value }));
@@ -175,6 +195,14 @@ export function SessionForm({
       setError("Select at least one posture");
       return;
     }
+    if (values.nextVisitDate && values.nextVisitDate < minNextVisit) {
+      setError("Next visit date must be a future date");
+      return;
+    }
+    if (numericDiscount > numericFee) {
+      setError("Discount cannot be greater than the fee");
+      return;
+    }
     setPending(true);
 
     const fd = new FormData();
@@ -182,13 +210,11 @@ export function SessionForm({
     fd.append("date", values.date);
     fd.append("chiefComplaint", values.chiefComplaint);
     fd.append("painScore", values.painScore);
-    fd.append("assessment", values.assessment);
-    fd.append("diagnosis", values.diagnosis);
-    fd.append("treatmentGiven", values.treatmentGiven);
     fd.append("prescription", values.prescription);
     fd.append("adviceLine", values.adviceLine);
     fd.append("nextVisitDate", values.nextVisitDate);
-    fd.append("fee", values.fee === "" ? "0" : values.fee);
+    fd.append("fee", String(numericFee));
+    fd.append("discount", String(numericDiscount));
     if (values.isPaid) fd.append("isPaid", "on");
     rows.forEach((r, i) => {
       fd.append(`posture[${i}][postureId]`, r.postureId);
@@ -274,33 +300,6 @@ export function SessionForm({
                 maxLength={500}
                 value={values.chiefComplaint}
                 onChange={(e) => setField("chiefComplaint", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="diagnosis">Diagnosis</Label>
-              <Input
-                id="diagnosis"
-                maxLength={500}
-                value={values.diagnosis}
-                onChange={(e) => setField("diagnosis", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="assessment">Assessment</Label>
-              <Textarea
-                id="assessment"
-                maxLength={4000}
-                value={values.assessment}
-                onChange={(e) => setField("assessment", e.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="treatmentGiven">Treatment given</Label>
-              <Textarea
-                id="treatmentGiven"
-                maxLength={4000}
-                value={values.treatmentGiven}
-                onChange={(e) => setField("treatmentGiven", e.currentTarget.value)}
               />
             </div>
             <div className="flex flex-col gap-2 md:col-span-2">
@@ -530,11 +529,12 @@ export function SessionForm({
               </p>
             )}
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="nextVisitDate">Next visit</Label>
+          <div className="flex flex-col gap-2 md:col-span-2">
+            <Label htmlFor="nextVisitDate">Next visit (future date only)</Label>
             <Input
               id="nextVisitDate"
               type="date"
+              min={minNextVisit}
               value={values.nextVisitDate}
               onChange={(e) => setField("nextVisitDate", e.currentTarget.value)}
             />
@@ -550,14 +550,38 @@ export function SessionForm({
               onChange={(e) => setField("fee", e.currentTarget.value)}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm md:col-span-2">
-            <input
-              type="checkbox"
-              checked={values.isPaid}
-              onChange={(e) => setField("isPaid", e.currentTarget.checked)}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="discount">Discount</Label>
+            <Input
+              id="discount"
+              type="number"
+              min="0"
+              max={numericFee}
+              placeholder="0"
+              value={values.discount}
+              onChange={(e) => setField("discount", e.currentTarget.value)}
             />
-            Paid
-          </label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3 md:col-span-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={values.isPaid}
+                onChange={(e) => setField("isPaid", e.currentTarget.checked)}
+              />
+              Paid
+            </label>
+            <div className="text-right">
+              {numericDiscount > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Fee {numericFee.toLocaleString()} − Discount {numericDiscount.toLocaleString()}
+                </p>
+              )}
+              <p className="text-base font-semibold">
+                Total: {totalFee.toLocaleString()}
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

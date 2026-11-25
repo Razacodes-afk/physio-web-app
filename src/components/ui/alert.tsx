@@ -12,13 +12,51 @@ type ToastPayload = {
   text: string;
 };
 
-type Listener = (payload: ToastPayload) => void;
-const listeners = new Set<Listener>();
+let currentToast: ToastPayload | null = null;
+let dismissTimer: ReturnType<typeof setTimeout> | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  listeners.forEach((fn) => fn());
+}
+
+function subscribeToast(cb: () => void) {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
+function getToastSnapshot() {
+  return currentToast;
+}
+
+function getServerToastSnapshot() {
+  return null;
+}
+
+const subscribeHydrated = () => () => {};
+const getHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
+
+function useHydrated() {
+  return React.useSyncExternalStore(
+    subscribeHydrated,
+    getHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
+}
 
 export const toast = {
   show(text: string, variant: AlertVariant = "info") {
-    const payload: ToastPayload = { id: Date.now() + Math.random(), variant, text };
-    listeners.forEach((fn) => fn(payload));
+    if (dismissTimer) clearTimeout(dismissTimer);
+    currentToast = { id: Date.now() + Math.random(), variant, text };
+    emit();
+    dismissTimer = setTimeout(() => {
+      currentToast = null;
+      dismissTimer = null;
+      emit();
+    }, 3000);
   },
   success(text: string) {
     this.show(text, "success");
@@ -74,25 +112,14 @@ function FloatingBox({
 }
 
 export function GlobalToaster() {
-  const [current, setCurrent] = React.useState<ToastPayload | null>(null);
-  const [mounted, setMounted] = React.useState(false);
+  const hydrated = useHydrated();
+  const current = React.useSyncExternalStore(
+    subscribeToast,
+    getToastSnapshot,
+    getServerToastSnapshot,
+  );
 
-  React.useEffect(() => {
-    setMounted(true);
-    const handler: Listener = (payload) => setCurrent(payload);
-    listeners.add(handler);
-    return () => {
-      listeners.delete(handler);
-    };
-  }, []);
-
-  React.useEffect(() => {
-    if (!current) return;
-    const t = setTimeout(() => setCurrent(null), 3000);
-    return () => clearTimeout(t);
-  }, [current]);
-
-  if (!mounted || !current) return null;
+  if (!hydrated || !current) return null;
 
   return createPortal(
     <FloatingBox variant={current.variant}>{current.text}</FloatingBox>,
@@ -109,22 +136,17 @@ export function Alert({
   variant?: AlertVariant;
   children: React.ReactNode;
 }) {
-  const [visible, setVisible] = React.useState(true);
-  const [mounted, setMounted] = React.useState(false);
+  const hydrated = useHydrated();
+  const [hidden, setHidden] = React.useState(false);
 
   React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  React.useEffect(() => {
-    setVisible(true);
     const timer = setTimeout(() => {
-      setVisible(false);
+      setHidden(true);
     }, 3000);
     return () => clearTimeout(timer);
-  }, [children, variant]);
+  }, []);
 
-  if (!mounted || !visible) return null;
+  if (!hydrated || hidden) return null;
 
   return createPortal(
     <FloatingBox variant={variant} className={className}>
