@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { addSession, editSession } from "@/server/actions/sessions";
 import { MAX_POSTURES_PER_SESSION } from "@/lib/validations/session";
-import { Alert } from "@/components/ui/alert";
+import { Alert, toast } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -211,6 +211,7 @@ export function SessionForm({
         return;
       }
       const saved = res.data as { id: string };
+      toast.success(isEdit ? "Session updated." : "Session saved.");
       router.push(
         printAfter
           ? `/sessions/${saved.id}/print?auto=1`

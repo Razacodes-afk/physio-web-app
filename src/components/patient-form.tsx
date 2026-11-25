@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addPatient, editPatient } from "@/server/actions/patients";
 import { GENDERS } from "@/lib/validations/patient";
-import { Alert } from "@/components/ui/alert";
+import { Alert, toast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -115,6 +115,7 @@ export function PatientForm({ patient }: { patient?: PatientFormPatient }) {
         return;
       }
       const saved = res.data as { id: string };
+      toast.success(isEdit ? "Patient updated." : "Patient created.");
       router.push(`/patients/${saved.id}`);
       router.refresh();
     } catch {

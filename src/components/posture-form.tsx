@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { addPosture, editPosture } from "@/server/actions/postures";
 import { POSTURE_CATEGORIES } from "@/lib/validations/posture";
-import { Alert } from "@/components/ui/alert";
+import { Alert, toast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -131,6 +131,7 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
         setError(res.error);
         return;
       }
+      toast.success(isEdit ? "Posture updated." : "Posture created.");
       router.push("/postures");
       router.refresh();
     } catch {

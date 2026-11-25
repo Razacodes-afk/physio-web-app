@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GlobalToaster } from "@/components/ui/alert";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
+        <GlobalToaster />
         {children}
       </body>
     </html>

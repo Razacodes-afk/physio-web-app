@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,14 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAutoDismiss } from "@/lib/use-auto-dismiss";
 import {
   activatePostureAction,
   deactivatePostureAction,
   deletePostureAction,
 } from "@/server/actions/postures";
-
-type Message = { kind: "ok" | "error"; text: string };
 
 export function PostureCardActions({
   id,
@@ -32,8 +30,6 @@ export function PostureCardActions({
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<Message | null>(null);
-  useAutoDismiss(message, () => setMessage(null));
 
   async function toggleActive() {
     setPending(true);
@@ -42,12 +38,13 @@ export function PostureCardActions({
         ? await deactivatePostureAction(id)
         : await activatePostureAction(id);
       if (res.ok) {
+        toast.success(isActive ? `“${title}” deactivated.` : `“${title}” activated.`);
         router.refresh();
       } else {
-        setMessage({ kind: "error", text: res.error });
+        toast.error(res.error);
       }
     } catch {
-      setMessage({ kind: "error", text: "Something went wrong." });
+      toast.error("Something went wrong.");
     }
     setPending(false);
   }
@@ -57,14 +54,15 @@ export function PostureCardActions({
     try {
       const res = await deletePostureAction(id);
       if (res.ok) {
+        toast.success(`“${title}” deleted.`);
         setConfirmOpen(false);
         router.refresh();
       } else {
-        setMessage({ kind: "error", text: res.error });
+        toast.error(res.error);
         setConfirmOpen(false);
       }
     } catch {
-      setMessage({ kind: "error", text: "Could not delete posture." });
+      toast.error("Could not delete posture.");
       setConfirmOpen(false);
     }
     setPending(false);
@@ -90,7 +88,6 @@ export function PostureCardActions({
           Delete
         </Button>
       </div>
-      {message && <p className="mt-2 text-xs text-destructive">{message.text}</p>}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogHeader>

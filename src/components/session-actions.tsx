@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { toggleSessionPaid } from "@/server/actions/sessions";
 
@@ -17,17 +18,19 @@ export function SessionActions({
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function onToggle() {
     setPending(true);
-    setError(null);
     try {
       const res = await toggleSessionPaid(sessionId, !isPaid);
-      if (res.ok) router.refresh();
-      else setError(res.error);
+      if (res.ok) {
+        toast.success(!isPaid ? "Marked as paid." : "Marked as unpaid.");
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
     } catch {
-      setError("Could not update payment.");
+      toast.error("Could not update payment.");
     }
     setPending(false);
   }
@@ -45,7 +48,6 @@ export function SessionActions({
           {isPaid ? "Mark as unpaid" : "Mark as paid"}
         </Button>
       </div>
-      {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
     </div>
   );
 }
