@@ -1,98 +1,68 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #ffffff;
-  --foreground: #09090b;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #09090b;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #0e7490;
+  --popover-foreground: #0f172a;
+  --primary: #0f766e;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
+  --secondary: #f1f5f4;
   --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f0fdfa;
-  --accent-foreground: #0e7490;
+  --muted: #f1f5f4;
+  --muted-foreground: #5f6f6c;
+  --accent: #eaf3f2;
+  --accent-foreground: #0f766e;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #0e7490;
-  --chart-1: #0e7490;
+  --border: #dfe7e5;
+  --input: #d7e2df;
+  --ring: #0f766e;
+  --chart-1: #0f766e;
   --chart-2: #16a34a;
   --chart-3: #f59e0b;
   --chart-4: #dc2626;
   --chart-5: #7c3aed;
-  --sidebar-background: #f8fafc;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #0e7490;
-  --sidebar-accent: #e0f2fe;
-  --sidebar-accent-foreground: #0c4a5e;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #0e7490;
-  --radius: 0.625rem;
+  --sidebar-background: #0f766e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #0f766e;
+  --sidebar-accent: #eaf3f2;
+  --sidebar-accent-foreground: #0f766e;
+  --sidebar-border: #115e59;
+  --sidebar-ring: #0f766e;
+  --radius: 0.875rem;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #171717;
-  --card-foreground: #fafafa;
-  --popover: #171717;
-  --popover-foreground: #fafafa;
-  --primary: #06b6d4;
-  --primary-foreground: #0a0a0a;
-  --secondary: #262626;
-  --secondary-foreground: #fafafa;
-  --muted: #262626;
-  --muted-foreground: #a1a1aa;
-  --accent: #164e63;
-  --accent-foreground: #a5f3fc;
+  --background: #0a1211;
+  --foreground: #f4f7f6;
+  --card: #111c1a;
+  --card-foreground: #f4f7f6;
+  --popover: #111c1a;
+  --popover-foreground: #f4f7f6;
+  --primary: #14b8a6;
+  --primary-foreground: #042f2e;
+  --secondary: #1b2b28;
+  --secondary-foreground: #f4f7f6;
+  --muted: #1b2b28;
+  --muted-foreground: #9cb0ac;
+  --accent: #134e4a;
+  --accent-foreground: #ccfbf1;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #262626;
-  --input: #3f3f46;
-  --ring: #06b6d4;
-  --sidebar-background: #171717;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #06b6d4;
-  --sidebar-accent: #164e63;
-  --sidebar-accent-foreground: #a5f3fc;
-  --sidebar-border: #262626;
-  --sidebar-ring: #06b6d4;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --background: #0a0a0a;
-    --foreground: #fafafa;
-    --card: #171717;
-    --card-foreground: #fafafa;
-    --popover: #171717;
-    --popover-foreground: #fafafa;
-    --primary: #06b6d4;
-    --primary-foreground: #0a0a0a;
-    --secondary: #262626;
-    --secondary-foreground: #fafafa;
-    --muted: #262626;
-    --muted-foreground: #a1a1aa;
-    --accent: #164e63;
-    --accent-foreground: #a5f3fc;
-    --destructive: #ef4444;
-    --destructive-foreground: #ffffff;
-    --border: #262626;
-    --input: #3f3f46;
-    --ring: #06b6d4;
-    --sidebar-background: #171717;
-    --sidebar-foreground: #fafafa;
-    --sidebar-primary: #06b6d4;
-    --sidebar-accent: #164e63;
-    --sidebar-accent-foreground: #a5f3fc;
-    --sidebar-border: #262626;
-    --sidebar-ring: #06b6d4;
-  }
+  --border: #223532;
+  --input: #2c433f;
+  --ring: #14b8a6;
+  --sidebar-background: #0d4f49;
+  --sidebar-foreground: #f4f7f6;
+  --sidebar-primary: #14b8a6;
+  --sidebar-accent: #134e4a;
+  --sidebar-accent-foreground: #ccfbf1;
+  --sidebar-border: #1b2b28;
+  --sidebar-ring: #14b8a6;
 }
 
 @theme inline {
@@ -140,12 +110,12 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: Inter, "Segoe UI", Arial, Helvetica, sans-serif;
     font-size: 15px;
   }
   h1, h2, h3, h4 {
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 }
 
@@ -180,26 +150,20 @@
     display: none !important;
   }
 }
-/* ---- App shell colors: change these to restyle the sidebar and page ---- */
+
+/* ---- App shell colors: matched to print sheet teal-green (#0f766e) ---- */
 :root {
-  --sb-bg: #303d69;          /* sidebar blue */
+  --sb-bg: #0f766e;          /* print sheet teal-green */
   --sb-fg: #ffffff;          /* sidebar text */
   --sb-active-bg: #ffffff;   /* selected menu pill */
-  --sb-active-fg: #1e40af;   /* text on the selected pill */
+  --sb-active-fg: #0f766e;   /* green text on the selected pill */
   --sb-logo-bg: #ffffff;     /* plate behind the logo */
-  --page-bg: #ededed;        /* soft background behind the cards */
+  --page-bg: #f4f7f6;        /* soft clean medical canvas */
 }
 
 .dark {
-  --sb-bg: #303d69;
-  --sb-active-fg: #3b4a7a;
-  --page-bg: #0b1220;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --sb-bg: #172554;
-    --sb-active-fg: #172554;
-    --page-bg: #0b1220;
-  }
+  --sb-bg: #0d4f49;
+  --sb-active-bg: #134e4a;
+  --sb-active-fg: #ccfbf1;
+  --page-bg: #0a1211;
 }

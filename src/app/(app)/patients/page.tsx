@@ -23,6 +23,15 @@ import { patientAge } from "@/lib/age";
 import { fmtDate } from "@/lib/utils";
 import { getPatients, purgeDeletedPatients } from "@/server/actions/patients";
 
+const PATIENT_ROW_TINTS = [
+  "bg-[#eef8f7]/80 hover:bg-[#e2f3f1] backdrop-blur-xs shadow-none dark:bg-teal-950/40 dark:hover:bg-teal-950/60",
+  "bg-[#f2f7fd]/80 hover:bg-[#e6f0fc] backdrop-blur-xs shadow-none dark:bg-sky-950/40 dark:hover:bg-sky-950/60",
+  "bg-[#fffbeb]/85 hover:bg-[#fef3c7] backdrop-blur-xs shadow-none dark:bg-amber-950/40 dark:hover:bg-amber-950/60",
+  "bg-[#effaf2]/80 hover:bg-[#e2f5e8] backdrop-blur-xs shadow-none dark:bg-emerald-950/40 dark:hover:bg-emerald-950/60",
+  "bg-[#f6f3fd]/80 hover:bg-[#ede7fb] backdrop-blur-xs shadow-none dark:bg-violet-950/40 dark:hover:bg-violet-950/60",
+  "bg-[#fdf2f4]/80 hover:bg-[#fbe4e9] backdrop-blur-xs shadow-none dark:bg-rose-950/40 dark:hover:bg-rose-950/60",
+] as const;
+
 export default async function PatientsPage({
   searchParams,
 }: {
@@ -42,10 +51,12 @@ export default async function PatientsPage({
   });
 
   return (
-    <Card>
+    <Card className="rounded-2xl shadow-none">
       <CardHeader className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
         <div>
-          <CardTitle>{showDeleted ? "Deleted patients" : "Patients"}</CardTitle>
+          <CardTitle className="text-xl">
+            {showDeleted ? "Deleted patients" : "Patients"}
+          </CardTitle>
           <CardDescription>
             {showDeleted
               ? "Deleted in the last 30 days. Restore them here."
@@ -54,11 +65,13 @@ export default async function PatientsPage({
         </div>
         <div className="flex items-center gap-2">
           <Link href={showDeleted ? "/patients" : "/patients?deleted=1"}>
-            <Button variant="outline">{showDeleted ? "Back to patients" : "Deleted"}</Button>
+            <Button variant="outline" className="rounded-xl">
+              {showDeleted ? "Back to patients" : "Deleted"}
+            </Button>
           </Link>
           {!showDeleted && (
             <Link href="/patients/new">
-              <Button>New patient</Button>
+              <Button className="rounded-xl">New patient</Button>
             </Link>
           )}
         </div>
@@ -71,13 +84,15 @@ export default async function PatientsPage({
             name="q"
             defaultValue={q}
             placeholder="Search by name, phone or code…"
-            className="w-full max-w-xs sm:max-w-md"
+            className="w-full max-w-xs rounded-xl sm:max-w-md"
             aria-label="Search patients"
           />
-          <Button type="submit">Search</Button>
+          <Button type="submit" className="rounded-xl">
+            Search
+          </Button>
           {q && (
             <Link href={showDeleted ? "/patients?deleted=1" : "/patients"}>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" className="rounded-xl">
                 Clear
               </Button>
             </Link>
@@ -90,7 +105,7 @@ export default async function PatientsPage({
           <div className="py-8 text-center">
             <p className="text-sm text-muted-foreground">No patients on this page.</p>
             <Link href="/patients" className="mt-2 inline-block">
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" className="rounded-xl">
                 Back to first page
               </Button>
             </Link>
@@ -108,8 +123,11 @@ export default async function PatientsPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((p) => (
-                  <TableRow key={p.id}>
+                {rows.map((p, idx) => (
+                  <TableRow
+                    key={p.id}
+                    className={PATIENT_ROW_TINTS[idx % PATIENT_ROW_TINTS.length]}
+                  >
                     <TableCell className="font-medium">{p.code}</TableCell>
                     <TableCell className="max-w-[16rem] truncate">{p.fullName}</TableCell>
                     <TableCell>{p.phone ?? "—"}</TableCell>
@@ -139,20 +157,26 @@ export default async function PatientsPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((p) => (
-                  <ClickableRow key={p.id} href={`/patients/${p.id}`}>
+                {rows.map((p, idx) => (
+                  <ClickableRow
+                    key={p.id}
+                    href={`/patients/${p.id}`}
+                    className={PATIENT_ROW_TINTS[idx % PATIENT_ROW_TINTS.length]}
+                  >
                     <TableCell className="font-medium">{p.code}</TableCell>
                     <TableCell className="max-w-[16rem] truncate">
                       <Link
                         href={`/patients/${p.id}`}
-                        className="font-medium text-primary hover:underline"
+                        className="font-semibold text-primary hover:underline"
                       >
                         {p.fullName}
                       </Link>
                     </TableCell>
                     <TableCell>
                       {p.gender ? (
-                        <Badge variant="outline">{p.gender}</Badge>
+                        <Badge variant="outline" className="bg-white/70 dark:bg-black/20">
+                          {p.gender}
+                        </Badge>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -191,7 +215,7 @@ function EmptyState({ q, showDeleted }: { q: string; showDeleted: boolean }) {
       </p>
       {q ? (
         <Link href="/patients">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="rounded-xl">
             Clear search
           </Button>
         </Link>
@@ -201,7 +225,7 @@ function EmptyState({ q, showDeleted }: { q: string; showDeleted: boolean }) {
             Create your first patient to get started.
           </p>
           <Link href="/patients/new">
-            <Button>New patient</Button>
+            <Button className="rounded-xl">New patient</Button>
           </Link>
         </>
       )}
@@ -226,12 +250,12 @@ function Pagination({
   return (
     <div className="mt-4 flex items-center justify-between gap-2">
       {prevDisabled ? (
-        <Button variant="outline" size="sm" disabled>
+        <Button variant="outline" size="sm" disabled className="rounded-xl">
           Previous
         </Button>
       ) : (
         <Link href={pageUrl(q, page - 1, deleted)}>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="rounded-xl">
             Previous
           </Button>
         </Link>
@@ -240,12 +264,12 @@ function Pagination({
         Page {page} of {pageCount}
       </span>
       {nextDisabled ? (
-        <Button variant="outline" size="sm" disabled>
+        <Button variant="outline" size="sm" disabled className="rounded-xl">
           Next
         </Button>
       ) : (
         <Link href={pageUrl(q, page + 1, deleted)}>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="rounded-xl">
             Next
           </Button>
         </Link>

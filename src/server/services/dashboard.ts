@@ -3,10 +3,10 @@ import { toDateInputValue } from "@/lib/date-input";
 import { getSettings } from "./settings";
 
 /**
-- Dashboard numbers (FR-D1).
-- Day and month windows use the computer's local time. Session dates are
-- stored as the date the doctor picked, so this is right for a clinic whose
-- PC clock is in the clinic's own time zone.
+ * Dashboard numbers (FR-D1).
+ * Day and month windows use the computer's local time. Session dates are
+ * stored as the date the doctor picked, so this is right for a clinic whose
+ * PC clock is in the clinic's own time zone.
  */
 export async function getDashboardStats() {
   const now = new Date();
@@ -18,31 +18,46 @@ export async function getDashboardStats() {
 
   const patientSelect = { select: { id: true, code: true, fullName: true } };
 
-  const [totalPatients, monthSessions, monthPaid, unpaid, today, unpaidList] =
-    await Promise.all([
-      db.patient.count({ where: { deletedAt: null } }),
-      db.session.count({ where: { date: inMonth } }),
-      db.session.aggregate({
-        _sum: { fee: true },
-        where: { date: inMonth, isPaid: true },
-      }),
-      db.session.aggregate({
-        _count: { _all: true },
-        _sum: { fee: true },
-        where: { isPaid: false },
-      }),
-      db.session.findMany({
-        where: { date: { gte: dayStart, lt: dayEnd } },
-        orderBy: { sessionNo: "asc" },
-        include: { patient: patientSelect },
-      }),
-      db.session.findMany({
-        where: { isPaid: false },
-        orderBy: { date: "desc" },
-        take: 8,
-        include: { patient: patientSelect },
-      }),
-    ]);
+  const [
+    totalPatients,
+    monthSessions,
+    monthPaid,
+    unpaid,
+    today,
+    upcomingToday,
+    unpaidList,
+  ] = await Promise.all([
+    db.patient.count({ where: { deletedAt: null } }),
+    db.session.count({ where: { date: inMonth } }),
+    db.session.aggregate({
+      _sum: { fee: true },
+      where: { date: inMonth, isPaid: true },
+    }),
+    db.session.aggregate({
+      _count: { _all: true },
+      _sum: { fee: true },
+      where: { isPaid: false },
+    }),
+    db.session.findMany({
+      where: { date: { gte: dayStart, lt: dayEnd } },
+      orderBy: { sessionNo: "asc" },
+      include: { patient: patientSelect },
+    }),
+    db.session.findMany({
+      where: {
+        nextVisitDate: { gte: dayStart, lt: dayEnd },
+        patient: { deletedAt: null },
+      },
+      orderBy: [{ sessionNo: "desc" }, { date: "desc" }],
+      include: { patient: patientSelect },
+    }),
+    db.session.findMany({
+      where: { isPaid: false },
+      orderBy: { date: "desc" },
+      take: 8,
+      include: { patient: patientSelect },
+    }),
+  ]);
 
   return {
     totalPatients,
@@ -51,6 +66,7 @@ export async function getDashboardStats() {
     unpaidCount: unpaid._count._all,
     unpaidAmount: unpaid._sum.fee ?? 0,
     today,
+    upcomingToday,
     unpaidList,
   };
 }
