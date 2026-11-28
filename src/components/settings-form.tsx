@@ -36,6 +36,7 @@ export interface SettingsFormProps {
     logoPath: string;
     sessionPrice: number;
     currency: string;
+    discountType: "cash" | "percentage";
     printTagline: string;
     printFooterText: string;
     showQrOnPrint: boolean;
@@ -55,6 +56,7 @@ type MainForm = {
   logoPath: string;
   sessionPrice: number;
   currency: string;
+  discountType: "cash" | "percentage";
   printTagline: string;
   printFooterText: string;
   showQrOnPrint: boolean;
@@ -161,6 +163,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     fd.append("logoPath", main.logoPath);
     fd.append("sessionPrice", String(main.sessionPrice));
     fd.append("currency", main.currency);
+    fd.append("discountType", main.discountType);
     fd.append("printTagline", main.printTagline);
     fd.append("printFooterText", main.printFooterText);
     if (main.showQrOnPrint) fd.append("showQrOnPrint", "true");
@@ -465,6 +468,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                             className="h-20 w-20 rounded-md border object-cover"
                           />
                         ) : (
+                          // eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo
                           <img
                             src={main.logoPath}
                             alt="Logo"
@@ -477,7 +481,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                 </div>
               )}
               {tab === "pricing" && (
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-3">
                   <div className="flex flex-col gap-2">
                     <Label htmlFor="sessionPrice">Session price</Label>
                     <Input
@@ -506,6 +510,23 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                           {c}
                         </option>
                       ))}
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="discountType">Discount mode</Label>
+                    <Select
+                      id="discountType"
+                      name="discountType"
+                      value={main.discountType}
+                      onChange={(e) =>
+                        setField(
+                          "discountType",
+                          e.currentTarget.value === "percentage" ? "percentage" : "cash",
+                        )
+                      }
+                    >
+                      <option value="cash">Cash ({main.currency})</option>
+                      <option value="percentage">Percentage (%)</option>
                     </Select>
                   </div>
                 </div>

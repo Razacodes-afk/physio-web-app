@@ -14,7 +14,7 @@ export const sessionPostureSchema = z.object({
   sortOrder: z.coerce.number().int().min(0).max(999),
 });
 
-export const MAX_POSTURES_PER_SESSION = 10;
+export const MAX_POSTURES_PER_SESSION = 12;
 
 function isFutureDate(val: unknown): boolean {
   if (!val) return true;
@@ -52,7 +52,10 @@ export const sessionSchema = z
     postures: z
       .array(sessionPostureSchema)
       .min(1, "Select at least one posture")
-      .max(MAX_POSTURES_PER_SESSION, "Select at most 10 postures"),
+      .max(
+        MAX_POSTURES_PER_SESSION,
+        `Select at most ${MAX_POSTURES_PER_SESSION} postures`,
+      ),
   })
   .refine((data) => data.discount <= data.fee, {
     message: "Discount cannot be greater than the fee",

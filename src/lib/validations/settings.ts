@@ -14,9 +14,10 @@ export const settingsSchema = z.object({
   logoPath: emptyable(z.string()),
   sessionPrice: z.coerce.number().int().min(0).max(1000000),
   currency: z.string().trim().min(1).max(8).default("PKR"),
+  discountType: z.enum(["cash", "percentage"]).default("cash"),
   printTagline: emptyable(z.string().trim().max(200)),
   printFooterText: emptyable(z.string().trim().max(200)),
-showQrOnPrint: z.coerce.boolean().default(false),
+  showQrOnPrint: z.coerce.boolean().default(false),
 });
 
 export type SettingsInput = z.input<typeof settingsSchema>;

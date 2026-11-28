@@ -44,6 +44,8 @@ export default async function NewSessionPage({
       patient={{ id: patient.id, fullName: patient.fullName, code: patient.code }}
       sessionNo={sessionNo}
       defaultFee={settings.sessionPrice}
+      currency={settings.currency}
+      discountType={settings.discountType === "percentage" ? "percentage" : "cash"}
       today={toDateInputValue(new Date())}
       library={library.map((p) => ({
         id: p.id,

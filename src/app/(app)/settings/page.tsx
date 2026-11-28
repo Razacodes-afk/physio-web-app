@@ -19,6 +19,7 @@ export default async function SettingsPage() {
         logoPath: s.logoPath ?? "",
         sessionPrice: s.sessionPrice,
         currency: s.currency,
+        discountType: s.discountType === "percentage" ? "percentage" : "cash",
         printTagline: s.printTagline ?? "",
         printFooterText: s.printFooterText ?? "",
         showQrOnPrint: s.showQrOnPrint,

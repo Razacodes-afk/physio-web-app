@@ -30,6 +30,7 @@ model Settings {
   socialLinks     String? // JSON string: {facebook, instagram, ...}
   sessionPrice    Int      @default(0)
   currency        String   @default("PKR")
+  discountType    String   @default("cash") // "cash" | "percentage"
   printTagline    String?
   printFooterText String?
   showQrOnPrint   Boolean  @default(true)

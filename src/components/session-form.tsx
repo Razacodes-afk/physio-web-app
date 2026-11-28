@@ -86,6 +86,8 @@ export function SessionForm({
   library,
   lastRows,
   session,
+  discountType = "cash",
+  currency = "PKR",
 }: {
   patient: { id: string; fullName: string; code: string };
   sessionNo: number;
@@ -94,6 +96,8 @@ export function SessionForm({
   library: LibraryPosture[];
   lastRows: SessionRow[];
   session?: SessionInit;
+  discountType?: "cash" | "percentage";
+  currency?: string;
 }) {
   const router = useRouter();
   const isEdit = Boolean(session);
@@ -104,6 +108,12 @@ export function SessionForm({
       const savedTotal = Number(session.fee) || 0;
       const savedDiscount = Number(session.discount) || 0;
       const baseFee = savedDiscount > 0 ? savedTotal + savedDiscount : savedTotal;
+      const initialDiscount =
+        savedDiscount <= 0
+          ? ""
+          : discountType === "percentage" && baseFee > 0
+            ? String(Math.min(100, Math.round((savedDiscount / baseFee) * 100)))
+            : String(savedDiscount);
       return {
         date: session.date,
         chiefComplaint: session.chiefComplaint,
@@ -112,7 +122,7 @@ export function SessionForm({
         adviceLine: session.adviceLine,
         nextVisitDate: session.nextVisitDate,
         fee: String(baseFee),
-        discount: savedDiscount > 0 ? String(savedDiscount) : "",
+        discount: initialDiscount,
         isPaid: session.isPaid,
       };
     }
@@ -135,7 +145,13 @@ export function SessionForm({
   const [pending, setPending] = useState(false);
 
   const numericFee = Math.max(0, Math.floor(Number(values.fee) || 0));
-  const numericDiscount = Math.max(0, Math.floor(Number(values.discount) || 0));
+  const rawDiscountInput = Math.max(0, Number(values.discount) || 0);
+  const discountPct =
+    discountType === "percentage" ? Math.min(100, rawDiscountInput) : 0;
+  const numericDiscount =
+    discountType === "percentage"
+      ? Math.min(numericFee, Math.round((numericFee * discountPct) / 100))
+      : Math.floor(rawDiscountInput);
   const totalFee = Math.max(0, numericFee - numericDiscount);
 
   function setField<K extends keyof Values>(key: K, value: Values[K]) {
@@ -197,6 +213,10 @@ export function SessionForm({
     }
     if (values.nextVisitDate && values.nextVisitDate < minNextVisit) {
       setError("Next visit date must be a future date");
+      return;
+    }
+    if (discountType === "percentage" && rawDiscountInput > 100) {
+      setError("Discount percentage cannot be greater than 100%");
       return;
     }
     if (numericDiscount > numericFee) {
@@ -540,7 +560,7 @@ export function SessionForm({
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="fee">Fee</Label>
+            <Label htmlFor="fee">Fee ({currency})</Label>
             <Input
               id="fee"
               type="number"
@@ -551,12 +571,14 @@ export function SessionForm({
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="discount">Discount</Label>
+            <Label htmlFor="discount">
+              {discountType === "percentage" ? "Discount (%)" : `Discount (${currency})`}
+            </Label>
             <Input
               id="discount"
               type="number"
               min="0"
-              max={numericFee}
+              max={discountType === "percentage" ? 100 : numericFee}
               placeholder="0"
               value={values.discount}
               onChange={(e) => setField("discount", e.currentTarget.value)}
@@ -574,7 +596,10 @@ export function SessionForm({
             <div className="text-right">
               {numericDiscount > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  Fee {numericFee.toLocaleString()} − Discount {numericDiscount.toLocaleString()}
+                  Fee {numericFee.toLocaleString()} −{" "}
+                  {discountType === "percentage"
+                    ? `${discountPct}% (${numericDiscount.toLocaleString()})`
+                    : numericDiscount.toLocaleString()}
                 </p>
               )}
               <p className="text-base font-semibold">

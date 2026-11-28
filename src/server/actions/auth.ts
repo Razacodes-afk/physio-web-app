@@ -49,6 +49,7 @@ export async function setupAccount(
     const settings = await getSettings();
     await updateSettings({
       ...settings,
+      discountType: settings.discountType === "percentage" ? "percentage" : "cash",
       businessName,
       doctorName,
       logoPath: logoPath ?? settings.logoPath ?? "",

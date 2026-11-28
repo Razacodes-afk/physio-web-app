@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { IncomeStatCard } from "@/components/income-card";
+import { UnpaidSessionsList } from "@/components/unpaid-sessions-list";
 import { fmtDate } from "@/lib/utils";
 import { getDashboardStats } from "@/server/services/dashboard";
 import { getSettings } from "@/server/services/settings";
@@ -195,39 +196,16 @@ export default async function DashboardPage() {
             <CardDescription>Most recent first.</CardDescription>
           </CardHeader>
           <CardContent>
-            {stats.unpaidList.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                Nothing is owed.
-              </p>
-            ) : (
-              <>
-                <ul className="space-y-2.5">
-                  {stats.unpaidList.map((s) => (
-                    <li key={s.id}>
-                      <Link
-                        href={`/patients/${s.patient.id}/sessions/${s.id}`}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-amber-200/70 bg-[#fffbeb]/80 p-3 backdrop-blur-xs transition-colors hover:bg-[#fef3c7]/80 dark:border-amber-900/50 dark:bg-amber-950/20"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{s.patient.fullName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            Session {s.sessionNo} · {fmtDate(s.date)}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-lg bg-[#fef0c7] px-2.5 py-1 text-xs font-semibold text-[#b45309] dark:bg-amber-900/40 dark:text-amber-100">
-                          {money(s.fee)}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {stats.unpaidCount > stats.unpaidList.length && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    and {stats.unpaidCount - stats.unpaidList.length} more
-                  </p>
-                )}
-              </>
-            )}
+            <UnpaidSessionsList
+              items={stats.unpaidList.map((s) => ({
+                id: s.id,
+                patientId: s.patient.id,
+                patientName: s.patient.fullName,
+                sessionNo: s.sessionNo,
+                dateLabel: fmtDate(s.date),
+                feeLabel: money(s.fee),
+              }))}
+            />
           </CardContent>
         </Card>
       </div>

@@ -31,7 +31,11 @@ export async function updateLogo(formData: FormData): Promise<ActionResult<unkno
     const saved = await saveImage(logo, "logos");
     const prev = await getSettings();
     if (prev.logoPath) await deleteImage(prev.logoPath);
-    const s = await updateSettings({ ...prev, logoPath: saved.url });
+    const s = await updateSettings({
+      ...prev,
+      discountType: prev.discountType === "percentage" ? "percentage" : "cash",
+      logoPath: saved.url,
+    });
     revalidatePath("/settings");
     revalidatePath("/");
     return ok(s);
