@@ -3,7 +3,11 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { addPosture, editPosture } from "@/server/actions/postures";
-import { POSTURE_CATEGORIES } from "@/lib/validations/posture";
+import {
+  POSTURE_CATEGORIES,
+  parsePostureCategories,
+  type PostureCategory,
+} from "@/lib/validations/posture";
 import { Alert, toast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +19,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 
 export interface PostureFormPosture {
   id: string;
@@ -34,7 +37,7 @@ export interface PostureFormPosture {
 
 type FormValues = {
   title: string;
-  category: string;
+  categories: PostureCategory[];
   shortInstruction: string;
   defaultReps: string;
   defaultSets: string;
@@ -43,7 +46,7 @@ type FormValues = {
 
 const EMPTY: FormValues = {
   title: "",
-  category: "",
+  categories: [],
   shortInstruction: "",
   defaultReps: "",
   defaultSets: "",
@@ -55,7 +58,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 function toValues(p: PostureFormPosture): FormValues {
   return {
     title: p.title,
-    category: p.category,
+    categories: parsePostureCategories(p.category),
     shortInstruction: p.shortInstruction ?? "",
     defaultReps: p.defaultReps != null ? String(p.defaultReps) : "",
     defaultSets: p.defaultSets != null ? String(p.defaultSets) : "",
@@ -75,8 +78,23 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
   const [pending, setPending] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function setField<K extends keyof FormValues>(key: K, value: string) {
+  function setField<K extends Exclude<keyof FormValues, "categories">>(
+    key: K,
+    value: string,
+  ) {
     setValues((v) => ({ ...v, [key]: value }));
+  }
+
+  function toggleCategory(cat: PostureCategory) {
+    setValues((v) => {
+      const exists = v.categories.includes(cat);
+      return {
+        ...v,
+        categories: exists
+          ? v.categories.filter((c) => c !== cat)
+          : [...v.categories, cat],
+      };
+    });
   }
 
   function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -97,6 +115,10 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    if (values.categories.length === 0) {
+      setError("Pick at least one category");
+      return;
+    }
     if (!isEdit && !file) {
       setError("An image is required for a posture");
       return;
@@ -104,9 +126,12 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
     setPending(true);
 
     const fd = new FormData();
-    (Object.keys(values) as (keyof FormValues)[]).forEach((k) =>
-      fd.append(k, values[k]),
-    );
+    fd.append("title", values.title);
+    fd.append("category", values.categories.join(","));
+    fd.append("shortInstruction", values.shortInstruction);
+    fd.append("defaultReps", values.defaultReps);
+    fd.append("defaultSets", values.defaultSets);
+    fd.append("defaultHoldSecs", values.defaultHoldSecs);
     if (file) fd.append("image", file);
 
     try {
@@ -159,24 +184,36 @@ export function PostureForm({ posture }: { posture?: PostureFormPosture }) {
               />
             </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="category">Category</Label>
-              <Select
-                id="category"
-                required
-                value={values.category}
-                onChange={(e) => setField("category", e.currentTarget.value)}
-              >
-                <option value="">Select…</option>
-                {POSTURE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c.charAt(0).toUpperCase() + c.slice(1)}
-                  </option>
-                ))}
-              </Select>
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <Label>
+                Categories{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({values.categories.length} selected)
+                </span>
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                {POSTURE_CATEGORIES.map((c) => {
+                  const selected = values.categories.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggleCategory(c)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                        selected
+                          ? "border-teal-700 bg-teal-700 text-white"
+                          : "border-border bg-background text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:col-span-2">
               <Label htmlFor="image">
                 Photo {isEdit ? "(leave empty to keep the current one)" : ""}
               </Label>

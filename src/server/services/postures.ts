@@ -75,7 +75,7 @@ export async function listPostures(opts: {
   return db.posture.findMany({
     where: {
       isActive: includeInactive ? undefined : true,
-      category: category || undefined,
+      category: category ? { contains: category } : undefined,
       OR: q
         ? [
             { title: { contains: q } },
