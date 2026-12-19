@@ -29,7 +29,6 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
-/** Logo on a white plate. Falls back to the business name when no logo is uploaded. */
 /** Logo plate. Falls back to the business name when no logo is uploaded. */
 function Brand({
   businessName,
@@ -43,7 +42,7 @@ function Brand({
   return (
     <div
       className={cn(
-        "flex items-center justify-center overflow-hidden rounded-xl bg-[var(--sb-logo-bg)] shadow-sm",
+        "flex items-center justify-center overflow-hidden rounded-xl bg-[var(--sb-logo-bg)] p-2 shadow-sm",
         className,
       )}
     >
@@ -52,10 +51,10 @@ function Brand({
         <img
           src={logoPath}
           alt={businessName}
-          className="h-auto w-full object-cover"
+          className="max-h-full max-w-full object-contain"
         />
       ) : (
-        <span className="truncate px-2 py-4 text-center text-sm font-semibold text-[var(--sb-bg)]">
+        <span className="truncate px-2 py-2 text-center text-sm font-semibold text-[var(--sb-bg)]">
           {businessName}
         </span>
       )}
@@ -132,7 +131,7 @@ export function AppShell({
         <Brand
           businessName={businessName}
           logoPath={logoPath}
-          className="w-full shrink-0"
+          className="h-28 w-full shrink-0"
         />
         <div className="mt-6 min-h-0 flex-1 overflow-y-auto">
           <NavLinks />
@@ -154,7 +153,7 @@ export function AppShell({
           <Brand
             businessName={businessName}
             logoPath={logoPath}
-            className="h-12 w-40"
+            className="h-12 w-40 shrink-0"
           />
           <div className="flex items-center gap-1">
             <ThemeToggle className="text-[var(--sb-fg)] hover:bg-white/10" />
@@ -175,9 +174,9 @@ export function AppShell({
 
         <main className="flex-1 bg-[var(--page-bg)] p-4 md:p-8">
           <div className="mx-auto w-full max-w-5xl">
-  <GlobalBackButton />
-  {children}
-</div>
+            <GlobalBackButton />
+            {children}
+          </div>
         </main>
       </div>
     </div>

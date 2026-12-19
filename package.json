@@ -2,6 +2,7 @@
   "name": "physio",
   "version": "0.1.0",
   "private": true,
+ 
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -15,6 +16,7 @@
     "db:studio": "prisma studio",
     "backup": "tsx scripts/backup.ts"
   },
+ 
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },

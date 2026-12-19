@@ -131,6 +131,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
           setMain((m) => ({ ...m, logoPath }));
           setLogoPreview(null);
           if (logoRef.current) logoRef.current.value = "";
+          router.refresh();
         }
       } else {
         setLogoMessage({ kind: "error", text: res.error });
@@ -248,6 +249,8 @@ export function SettingsForm({ settings }: SettingsFormProps) {
       </Alert>
     );
   }
+
+  const activeLogo = logoPreview || main.logoPath;
 
   return (
     <Card>
@@ -458,23 +461,14 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                       </span>
                     )}
                     {messageBox(logoMessage)}
-                    {(logoPreview || main.logoPath) && (
-                      <div className="mt-2">
-                        {logoPreview ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo preview
-                          <img
-                            src={logoPreview}
-                            alt="Logo preview"
-                            className="h-20 w-20 rounded-md border object-cover"
-                          />
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo
-                          <img
-                            src={main.logoPath}
-                            alt="Logo"
-                            className="h-20 w-20 rounded-md border object-cover"
-                          />
-                        )}
+                    {activeLogo && (
+                      <div className="mt-2 flex h-24 w-44 items-center justify-center overflow-hidden rounded-md border bg-white p-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo */}
+                        <img
+                          src={activeLogo}
+                          alt={logoPreview ? "Logo preview" : "Logo"}
+                          className="max-h-full max-w-full object-contain"
+                        />
                       </div>
                     )}
                   </div>
