@@ -288,17 +288,16 @@ export function SessionForm({
             </Alert>
           )}
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="date">Date</Label>
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <Label htmlFor="chiefComplaint">Problem / chief complaint</Label>
               <Input
-                id="date"
-                type="date"
-                required
-                value={values.date}
-                onChange={(e) => setField("date", e.currentTarget.value)}
+                id="chiefComplaint"
+                maxLength={500}
+                value={values.chiefComplaint}
+                onChange={(e) => setField("chiefComplaint", e.currentTarget.value)}
               />
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:max-w-xs">
               <Label htmlFor="painScore">Pain score (0–10)</Label>
               <Select
                 id="painScore"
@@ -312,15 +311,6 @@ export function SessionForm({
                   </option>
                 ))}
               </Select>
-            </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <Label htmlFor="chiefComplaint">Problem / chief complaint</Label>
-              <Input
-                id="chiefComplaint"
-                maxLength={500}
-                value={values.chiefComplaint}
-                onChange={(e) => setField("chiefComplaint", e.currentTarget.value)}
-              />
             </div>
             <div className="flex flex-col gap-2 md:col-span-2">
               <Label htmlFor="prescription">Prescription</Label>
@@ -531,8 +521,8 @@ export function SessionForm({
         <CardHeader>
           <CardTitle>Advice, next visit and fee</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-2 md:col-span-2">
+        <CardContent className="grid gap-4 md:grid-cols-3">
+          <div className="flex flex-col gap-2 md:col-span-3">
             <Label htmlFor="adviceLine">
               Advice line for the sheet ({values.adviceLine.length}/140)
             </Label>
@@ -549,7 +539,7 @@ export function SessionForm({
               </p>
             )}
           </div>
-          <div className="flex flex-col gap-2 md:col-span-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="nextVisitDate">Next visit (future date only)</Label>
             <Input
               id="nextVisitDate"
@@ -584,7 +574,7 @@ export function SessionForm({
               onChange={(e) => setField("discount", e.currentTarget.value)}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-4 py-2.5 md:col-span-3 md:w-fit md:min-w-80">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input
                 type="checkbox"
