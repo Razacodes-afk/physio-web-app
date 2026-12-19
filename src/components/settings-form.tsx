@@ -48,10 +48,8 @@ type MainForm = {
   doctorName: string;
   qualifications: string;
   phone: string;
-  whatsapp: string;
   email: string;
   address: string;
-  website: string;
   socialLinks: string;
   logoPath: string;
   sessionPrice: number;
@@ -78,7 +76,22 @@ export function SettingsForm({ settings }: SettingsFormProps) {
   const [tab, setTab] = useState<"business" | "pricing" | "print" | "account">(
     "business",
   );
-  const [main, setMain] = useState<MainForm>(settings as MainForm);
+  const [main, setMain] = useState<MainForm>({
+    businessName: settings.businessName,
+    doctorName: settings.doctorName,
+    qualifications: settings.qualifications,
+    phone: settings.phone,
+    email: settings.email,
+    address: settings.address,
+    socialLinks: settings.socialLinks,
+    logoPath: settings.logoPath,
+    sessionPrice: settings.sessionPrice,
+    currency: settings.currency,
+    discountType: settings.discountType,
+    printTagline: settings.printTagline,
+    printFooterText: settings.printFooterText,
+    showQrOnPrint: settings.showQrOnPrint,
+  });
   const [account, setAccount] = useState<AccountForm>({
     newUsername: "",
     currentPassword: "",
@@ -156,10 +169,8 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     fd.append("doctorName", main.doctorName);
     fd.append("qualifications", main.qualifications);
     fd.append("phone", main.phone);
-    fd.append("whatsapp", main.whatsapp);
     fd.append("email", main.email);
     fd.append("address", main.address);
-    fd.append("website", main.website);
     fd.append("socialLinks", main.socialLinks);
     fd.append("logoPath", main.logoPath);
     fd.append("sessionPrice", String(main.sessionPrice));
@@ -387,18 +398,6 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                     />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <Label htmlFor="whatsapp">WhatsApp</Label>
-                    <Input
-                      id="whatsapp"
-                      name="whatsapp"
-                      type="tel"
-                      value={main.whatsapp}
-                      onChange={(e) =>
-                        setField("whatsapp", e.currentTarget.value)
-                      }
-                    />
-                  </div>
-                  <div className="flex flex-col gap-2">
                     <Label htmlFor="email">Email</Label>
                     <Input
                       id="email"
@@ -410,7 +409,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                       }
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2 md:col-span-2">
                     <Label htmlFor="address">Address</Label>
                     <Input
                       id="address"
@@ -421,24 +420,12 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                       }
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="website">Website</Label>
-                    <Input
-                      id="website"
-                      name="website"
-                      type="url"
-                      value={main.website}
-                      onChange={(e) =>
-                        setField("website", e.currentTarget.value)
-                      }
-                    />
-                  </div>
                   <div className="flex flex-col gap-2 md:col-span-2">
-                    <Label htmlFor="socialLinks">Social links</Label>
+                    <Label htmlFor="socialLinks">Social link (used for QR)</Label>
                     <Input
                       id="socialLinks"
                       name="socialLinks"
-                      placeholder='{"facebook": "...", "instagram": "..."}'
+                      placeholder="https://instagram.com/yourclinic"
                       value={main.socialLinks}
                       onChange={(e) =>
                         setField("socialLinks", e.currentTarget.value)

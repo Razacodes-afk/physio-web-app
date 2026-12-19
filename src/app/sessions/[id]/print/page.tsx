@@ -17,26 +17,16 @@ function parseSocial(raw: string | null): string | null {
     const vals = Object.values(obj).filter(
       (v): v is string => typeof v === "string" && v.trim() !== "",
     );
-    return vals.length ? vals.slice(0, 2).join(" · ") : null;
+    return vals.length ? vals[0].trim() : null;
   } catch {
     return raw.trim() || null;
   }
 }
 
-function qrTarget(s: {
-  website: string | null;
-  whatsapp: string | null;
-  phone: string | null;
-}): string | null {
-  if (s.website?.trim()) {
-    const w = s.website.trim();
-    return /^https?:\/\//i.test(w) ? w : `https://${w}`;
-  }
-  const num = (s.whatsapp || s.phone || "").replace(/\D/g, "");
-  if (!num) return null;
-  // Pakistan local format 03xx... -> international 923xx...
-  const intl = num.startsWith("0") ? `92${num.slice(1)}` : num;
-  return s.whatsapp ? `https://wa.me/${intl}` : `tel:+${intl}`;
+function qrTarget(s: { socialLinks: string | null }): string | null {
+  const link = parseSocial(s.socialLinks);
+  if (!link) return null;
+  return /^https?:\/\//i.test(link) ? link : `https://${link}`;
 }
 
 export default async function PrintPage({
@@ -72,9 +62,6 @@ export default async function PrintPage({
   const social = parseSocial(settings.socialLinks);
   const contact = [
     settings.phone,
-    settings.whatsapp && settings.whatsapp !== settings.phone
-      ? `WhatsApp ${settings.whatsapp}`
-      : null,
     settings.address,
     social,
     /bring this sheet/i.test(settings.printFooterText ?? "")
