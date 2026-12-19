@@ -15,8 +15,12 @@ import {
   DashboardPeriodFilter,
   type DashboardPeriod,
 } from "@/components/dashboard-period-filter";
+import { ExportReportModal } from "@/components/export-report-modal";
 import { fmtDate } from "@/lib/utils";
-import { getDashboardStats } from "@/server/services/dashboard";
+import {
+  getDashboardStats,
+  listPatientsForExport,
+} from "@/server/services/dashboard";
 import { getSettings } from "@/server/services/settings";
 
 type CardTone = "teal" | "mint" | "sky" | "violet" | "amber";
@@ -87,9 +91,6 @@ function StatCard({
   );
 }
 
-const linkButton =
-  "inline-flex items-center justify-center rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2 text-sm font-medium text-teal-900 transition-colors hover:bg-teal-100/80 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-100";
-
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -100,9 +101,10 @@ export default async function DashboardPage({
     sp.period === "month" || sp.period === "year" ? sp.period : "today";
   const parsedYear = sp.year ? Number(sp.year) : undefined;
 
-  const [stats, settings] = await Promise.all([
+  const [stats, settings, exportPatients] = await Promise.all([
     getDashboardStats({ period, year: parsedYear }),
     getSettings(),
+    listPatientsForExport(),
   ]);
   const money = (n: number) => `${settings.currency} ${n.toLocaleString("en-US")}`;
 
@@ -253,16 +255,11 @@ export default async function DashboardPage({
         <CardHeader>
           <CardTitle>Export</CardTitle>
           <CardDescription>
-            Download your records as CSV files. They open in Excel.
+            Generate custom Excel-ready CSV reports by category, patient, or calendar range.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <a href="/api/export/patients" download className={linkButton}>
-            Download patients (CSV)
-          </a>
-          <a href="/api/export/sessions" download className={linkButton}>
-            Download sessions (CSV)
-          </a>
+        <CardContent>
+          <ExportReportModal patients={exportPatients} />
         </CardContent>
       </Card>
     </div>

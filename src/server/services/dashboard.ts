@@ -127,7 +127,6 @@ export async function getDashboardStats(query: DashboardStatsQuery = {}) {
 /* CSV export (FR-D2)                                                  */
 /* ------------------------------------------------------------------ */
 
-/** A value Excel must keep as text (for example a phone number's leading 0). */
 type TextCell = { text: string };
 const asText = (s: string | null | undefined): TextCell | null =>
   s ? { text: s } : null;
@@ -141,7 +140,6 @@ function cell(v: unknown): string {
     s = `="${String((v as TextCell).text).replace(/"/g, "")}"`;
   } else {
     s = v instanceof Date ? toDateInputValue(v) : String(v);
-    // Stop text that starts with = + - @ from running as an Excel formula.
     if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !NUMBER_LIKE.test(s)) {
       s = `'${s}`;
     }
@@ -149,7 +147,6 @@ function cell(v: unknown): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** UTF-8 with a BOM and Windows line breaks, so Excel shows every language correctly. */
 function toCsv(headers: string[], rows: unknown[][]): string {
   const lines = [headers, ...rows].map((r) => r.map(cell).join(","));
   return `\uFEFF${lines.join("\r\n")}\r\n`;
@@ -258,6 +255,212 @@ export async function sessionsCsv(): Promise<string> {
         ].filter(Boolean);
         return bits.length ? `${title} (${bits.join(", ")})` : title;
       })
+      .join(" | "),
+  ]);
+
+  return toCsv(headers, rows);
+}
+
+/* ------------------------------------------------------------------ */
+/* Flexible CSV Report Builder                                         */
+/* ------------------------------------------------------------------ */
+
+export type ReportType =
+  | "sessions"
+  | "patient_sessions"
+  | "patients"
+  | "patient_profile"
+  | "income"
+  | "unpaid";
+
+export interface ReportQuery {
+  type: ReportType;
+  patientId?: string;
+  from?: Date;
+  to?: Date;
+}
+
+export async function listPatientsForExport() {
+  return db.patient.findMany({
+    where: { deletedAt: null },
+    orderBy: [{ fullName: "asc" }],
+    select: { id: true, code: true, fullName: true },
+  });
+}
+
+function buildDateFilter(from?: Date, to?: Date) {
+  if (!from && !to) return undefined;
+  const filter: { gte?: Date; lte?: Date } = {};
+  if (from) filter.gte = from;
+  if (to) filter.lte = to;
+  return filter;
+}
+
+export async function reportCsv(query: ReportQuery): Promise<string> {
+  const settings = await getSettings();
+  const dateFilter = buildDateFilter(query.from, query.to);
+
+  if (query.type === "patients") {
+    const patients = await db.patient.findMany({
+      where: {
+        ...(dateFilter ? { createdAt: dateFilter } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      include: { sessions: { select: { date: true, fee: true, isPaid: true } } },
+    });
+
+    const headers = [
+      "Patient ID",
+      "Full name",
+      "Gender",
+      "Age",
+      "Phone",
+      "Address",
+      "Occupation",
+      "Medical history",
+      "Sessions",
+      `Total billed (${settings.currency})`,
+      `Total paid (${settings.currency})`,
+      "Last visit",
+      "Deleted",
+      "Added on",
+    ];
+
+    const rows = patients.map((p) => {
+      const last = p.sessions.length
+        ? p.sessions.map((s) => s.date).sort((a, b) => b.getTime() - a.getTime())[0]
+        : null;
+      const billed = p.sessions.reduce((sum, s) => sum + s.fee, 0);
+      const paid = p.sessions.filter((s) => s.isPaid).reduce((sum, s) => sum + s.fee, 0);
+      return [
+        p.code,
+        p.fullName,
+        p.gender,
+        p.age,
+        asText(p.phone),
+        p.address,
+        p.occupation,
+        p.medicalHistory,
+        p.sessions.length,
+        billed,
+        paid,
+        last,
+        yesNo(p.deletedAt != null),
+        p.createdAt,
+      ];
+    });
+    return toCsv(headers, rows);
+  }
+
+  if (query.type === "patient_profile") {
+    if (!query.patientId) {
+      throw new Error("Select a patient for this report.");
+    }
+    const p = await db.patient.findUnique({
+      where: { id: query.patientId },
+      include: { sessions: { select: { id: true, fee: true, isPaid: true, date: true } } },
+    });
+    if (!p) throw new Error("Patient not found.");
+
+    const headers = [
+      "Patient ID",
+      "Full name",
+      "Gender",
+      "Age",
+      "Phone",
+      "Address",
+      "Occupation",
+      "Medical history",
+      "Notes",
+      "Sessions count",
+      `Total billed (${settings.currency})`,
+      `Total paid (${settings.currency})`,
+      `Total unpaid (${settings.currency})`,
+      "Added on",
+    ];
+    const billed = p.sessions.reduce((sum, s) => sum + s.fee, 0);
+    const paid = p.sessions.filter((s) => s.isPaid).reduce((sum, s) => sum + s.fee, 0);
+    const unpaid = billed - paid;
+
+    return toCsv(headers, [
+      [
+        p.code,
+        p.fullName,
+        p.gender,
+        p.age,
+        asText(p.phone),
+        p.address,
+        p.occupation,
+        p.medicalHistory,
+        p.notes,
+        p.sessions.length,
+        billed,
+        paid,
+        unpaid,
+        p.createdAt,
+      ],
+    ]);
+  }
+
+  const where: {
+    date?: { gte?: Date; lte?: Date };
+    patientId?: string;
+    isPaid?: boolean;
+  } = {};
+
+  if (dateFilter) where.date = dateFilter;
+  if (query.type === "patient_sessions") {
+    if (!query.patientId) throw new Error("Select a patient for this report.");
+    where.patientId = query.patientId;
+  }
+  if (query.type === "income") where.isPaid = true;
+  if (query.type === "unpaid") where.isPaid = false;
+
+  const sessions = await db.session.findMany({
+    where,
+    orderBy: [{ date: "desc" }, { sessionNo: "desc" }],
+    include: {
+      patient: { select: { code: true, fullName: true, phone: true } },
+      postures: {
+        orderBy: { sortOrder: "asc" },
+        include: { posture: { select: { title: true } } },
+      },
+    },
+  });
+
+  const headers = [
+    "Patient ID",
+    "Patient name",
+    "Phone",
+    "Session no",
+    "Date",
+    "Problem",
+    "Pain score",
+    "Diagnosis",
+    "Treatment given",
+    "Next visit",
+    `Discount (${settings.currency})`,
+    `Fee (${settings.currency})`,
+    "Status",
+    "Exercises",
+  ];
+
+  const rows = sessions.map((s) => [
+    s.patient.code,
+    s.patient.fullName,
+    asText(s.patient.phone),
+    s.sessionNo,
+    s.date,
+    s.chiefComplaint,
+    s.painScore,
+    s.diagnosis,
+    s.treatmentGiven,
+    s.nextVisitDate,
+    s.discount,
+    s.fee,
+    s.isPaid ? "Paid" : "Unpaid",
+    s.postures
+      .map((sp) => sp.titleSnap ?? sp.posture?.title ?? "Posture")
       .join(" | "),
   ]);
 
