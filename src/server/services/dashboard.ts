@@ -2,41 +2,78 @@ import { db } from "@/lib/db";
 import { toDateInputValue } from "@/lib/date-input";
 import { getSettings } from "./settings";
 
+export type DashboardPeriod = "today" | "month" | "year";
+
+export interface DashboardStatsQuery {
+  period?: DashboardPeriod;
+  year?: number;
+}
+
 /**
-- Dashboard numbers (FR-D1).
-- Day and month windows use the computer's local time. Session dates are
-- stored as the date the doctor picked, so this is right for a clinic whose
-- PC clock is in the clinic's own time zone.
+ * Dashboard numbers (FR-D1).
+ * Day, month, and year windows use the computer's local time. Session dates are
+ * stored as the date the doctor picked, so this is right for a clinic whose
+ * PC clock is in the clinic's own time zone.
  */
-export async function getDashboardStats() {
+export async function getDashboardStats(query: DashboardStatsQuery = {}) {
   const now = new Date();
+  const currentYear = now.getFullYear();
+
+  const period: DashboardPeriod =
+    query.period === "month" || query.period === "year" ? query.period : "today";
+  const selectedYear =
+    typeof query.year === "number" && Number.isFinite(query.year)
+      ? Math.min(Math.max(Math.trunc(query.year), 2000), currentYear + 5)
+      : currentYear;
+
   const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const inMonth = { gte: monthStart, lt: monthEnd };
 
+  let rangeStart: Date;
+  let rangeEnd: Date;
+  let periodLabel: string;
+  let periodTag: string;
+
+  if (period === "month") {
+    rangeStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    periodLabel = "Current month";
+    periodTag = "Month";
+  } else if (period === "year") {
+    rangeStart = new Date(selectedYear, 0, 1);
+    rangeEnd = new Date(selectedYear + 1, 0, 1);
+    periodLabel = `Year ${selectedYear}`;
+    periodTag = String(selectedYear);
+  } else {
+    rangeStart = dayStart;
+    rangeEnd = dayEnd;
+    periodLabel = "Scheduled today";
+    periodTag = "Today";
+  }
+
+  const inRange = { gte: rangeStart, lt: rangeEnd };
   const patientSelect = { select: { id: true, code: true, fullName: true } };
 
   const [
     totalPatients,
-    monthSessions,
-    monthPaid,
-    unpaid,
+    periodSessions,
+    periodPaid,
+    periodUnpaid,
     today,
     upcomingToday,
     unpaidList,
+    sessionDates,
   ] = await Promise.all([
     db.patient.count({ where: { deletedAt: null } }),
-    db.session.count({ where: { date: inMonth } }),
+    db.session.count({ where: { date: inRange } }),
     db.session.aggregate({
       _sum: { fee: true },
-      where: { date: inMonth, isPaid: true },
+      where: { date: inRange, isPaid: true },
     }),
     db.session.aggregate({
       _count: { _all: true },
       _sum: { fee: true },
-      where: { isPaid: false },
+      where: { date: inRange, isPaid: false },
     }),
     db.session.findMany({
       where: { date: { gte: dayStart, lt: dayEnd } },
@@ -56,14 +93,30 @@ export async function getDashboardStats() {
       orderBy: { date: "desc" },
       include: { patient: patientSelect },
     }),
+    db.session.findMany({
+      select: { date: true },
+      orderBy: { date: "desc" },
+      take: 500,
+    }),
   ]);
 
+  const yearSet = new Set<number>([currentYear, selectedYear]);
+  for (const row of sessionDates) {
+    yearSet.add(row.date.getFullYear());
+  }
+  const years = Array.from(yearSet).sort((a, b) => b - a);
+
   return {
+    period,
+    selectedYear,
+    years,
+    periodLabel,
+    periodTag,
     totalPatients,
-    monthSessions,
-    monthIncome: monthPaid._sum.fee ?? 0,
-    unpaidCount: unpaid._count._all,
-    unpaidAmount: unpaid._sum.fee ?? 0,
+    periodSessions,
+    periodIncome: periodPaid._sum.fee ?? 0,
+    periodUnpaidCount: periodUnpaid._count._all,
+    periodUnpaidAmount: periodUnpaid._sum.fee ?? 0,
     today,
     upcomingToday,
     unpaidList,

@@ -11,6 +11,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { IncomeStatCard } from "@/components/income-card";
 import { UnpaidSessionsList } from "@/components/unpaid-sessions-list";
+import {
+  DashboardPeriodFilter,
+  type DashboardPeriod,
+} from "@/components/dashboard-period-filter";
 import { fmtDate } from "@/lib/utils";
 import { getDashboardStats } from "@/server/services/dashboard";
 import { getSettings } from "@/server/services/settings";
@@ -86,9 +90,42 @@ function StatCard({
 const linkButton =
   "inline-flex items-center justify-center rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2 text-sm font-medium text-teal-900 transition-colors hover:bg-teal-100/80 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-100";
 
-export default async function DashboardPage() {
-  const [stats, settings] = await Promise.all([getDashboardStats(), getSettings()]);
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ period?: string; year?: string }>;
+}) {
+  const sp = await searchParams;
+  const period: DashboardPeriod =
+    sp.period === "month" || sp.period === "year" ? sp.period : "today";
+  const parsedYear = sp.year ? Number(sp.year) : undefined;
+
+  const [stats, settings] = await Promise.all([
+    getDashboardStats({ period, year: parsedYear }),
+    getSettings(),
+  ]);
   const money = (n: number) => `${settings.currency} ${n.toLocaleString("en-US")}`;
+
+  const sessionsLabel =
+    period === "today"
+      ? "Today’s sessions"
+      : period === "month"
+        ? "Sessions this month"
+        : `Sessions (${stats.selectedYear})`;
+
+  const incomeLabel =
+    period === "today"
+      ? "Income today"
+      : period === "month"
+        ? "Income this month"
+        : `Income (${stats.selectedYear})`;
+
+  const unpaidLabel =
+    period === "today"
+      ? "Unpaid today"
+      : period === "month"
+        ? "Unpaid this month"
+        : `Unpaid (${stats.selectedYear})`;
 
   return (
     <div className="space-y-6">
@@ -110,19 +147,17 @@ export default async function DashboardPage() {
                 Search
               </Button>
             </form>
+            <DashboardPeriodFilter
+              period={stats.period}
+              year={stats.selectedYear}
+              years={stats.years}
+            />
             <Link href="/patients/new">
               <Button className="rounded-xl">New patient</Button>
             </Link>
           </div>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <StatCard
-            label="Today’s sessions"
-            value={stats.today.length}
-            sub="Scheduled today"
-            tone="teal"
-            tag="Today"
-          />
+        <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Total patients"
             value={stats.totalPatients}
@@ -131,25 +166,29 @@ export default async function DashboardPage() {
             tag="Clinic"
           />
           <StatCard
-            label="Sessions this month"
-            value={stats.monthSessions}
-            sub="Current month"
+            label={sessionsLabel}
+            value={stats.periodSessions}
+            sub={stats.periodLabel}
             tone="violet"
-            tag="Month"
+            tag={stats.periodTag}
           />
           <IncomeStatCard
-            label="Income this month"
-            amount={stats.monthIncome}
+            label={incomeLabel}
+            amount={stats.periodIncome}
             currency={settings.currency}
             sub="Paid sessions only"
-            tag="Paid"
+            tag={stats.periodTag}
           />
           <StatCard
-            label="Unpaid sessions"
-            value={stats.unpaidCount}
-            sub={stats.unpaidCount > 0 ? `${money(stats.unpaidAmount)} owed` : "All paid"}
+            label={unpaidLabel}
+            value={stats.periodUnpaidCount}
+            sub={
+              stats.periodUnpaidCount > 0
+                ? `${money(stats.periodUnpaidAmount)} owed`
+                : "All paid"
+            }
             tone="amber"
-            tag={stats.unpaidCount > 0 ? "Pending" : "Clear"}
+            tag={stats.periodUnpaidCount > 0 ? stats.periodTag : "Clear"}
           />
         </CardContent>
       </Card>
