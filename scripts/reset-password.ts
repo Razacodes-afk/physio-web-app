@@ -1,14 +1,28 @@
-import "dotenv/config";
+import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 
+function readEnvDatabaseUrl(): string | undefined {
+  const envPath = path.resolve(process.cwd(), ".env");
+  if (!fs.existsSync(envPath)) return undefined;
+  const line = fs
+    .readFileSync(envPath, "utf8")
+    .split(/\r?\n/)
+    .find((l) => l.trim().startsWith("DATABASE_URL="));
+  if (!line) return undefined;
+  return line
+    .slice(line.indexOf("=") + 1)
+    .trim()
+    .replace(/^["']|["']$/g, "");
+}
+
 function resolveDbUrl(): string {
-  if (process.env.DATABASE_URL?.trim()) {
-    return process.env.DATABASE_URL.trim();
-  }
+  const envUrl = process.env.DATABASE_URL?.trim() || readEnvDatabaseUrl();
+  if (envUrl) return envUrl;
+
   const appData = process.env.APPDATA;
   if (!appData) {
     throw new Error("DATABASE_URL or APPDATA must be set.");
